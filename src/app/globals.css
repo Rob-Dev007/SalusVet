@@ -182,6 +182,37 @@ body {
   }
 }
 
+/* DIÁLOGO DE CONFIRMACIÓN (components/confirm-dialog.tsx).
+   · El fondo (::backdrop) es marino translúcido y difumina la página: se nota que lo de atrás
+     está "en pausa", sin perder el contexto.
+   · Al abrirse, la tarjeta sube un poco y aparece. @keyframes en vez de transition: un <dialog>
+     cerrado tiene display:none, y desde display:none no hay nada que "transicionar". */
+.confirm-dialog::backdrop {
+  background: rgb(6 24 43 / 0.55);
+  backdrop-filter: blur(3px);
+}
+[data-theme="dark"] .confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.confirm-dialog[open] {
+  animation: confirm-dialog-in 180ms ease-out;
+}
+.confirm-dialog[open]::backdrop {
+  animation: confirm-backdrop-in 180ms ease-out;
+}
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+}
+@keyframes confirm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Accesibilidad: quien pidió al sistema "reducir movimiento" (mareos, distracción) no ve animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

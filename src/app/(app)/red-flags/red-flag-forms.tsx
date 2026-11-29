@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { buttonClass } from "@/lib/ui";
 import { idleState } from "@/lib/action-state";
 import {
@@ -113,38 +114,34 @@ export function RequestDeactivationForm({ id }: { id: string }) {
   );
 }
 
-// Botón de un clic para las acciones que solo necesitan el id. `confirmText` pide confirmación
-// para las que tienen consecuencias (aprobar una baja, proteger).
+// Botón de un clic para las acciones que solo necesitan el id. `confirm` abre un diálogo antes de
+// enviar, para las que tienen consecuencias (aprobar una baja, proteger).
 function FlagActionButton({
   id,
   action,
   label,
-  confirmText,
+  confirm,
   primary = false,
 }: {
   id: string;
   action: (prev: RedFlagState, formData: FormData) => Promise<RedFlagState>;
   label: string;
-  confirmText?: string;
+  confirm?: { title: string; description: string; confirmLabel: string };
   primary?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  const className = primary ? buttonClass("primary", "sm") : smallButton;
+  const text = pending ? "…" : label;
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (confirmText && !window.confirm(confirmText)) event.preventDefault();
-      }}
-      className="flex items-center gap-2"
-    >
+    <form action={formAction} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
-      <button
-        type="submit"
-        disabled={pending}
-        className={primary ? buttonClass("primary", "sm") : smallButton}
-      >
-        {pending ? "…" : label}
-      </button>
+      {confirm ? (
+        <ConfirmDialog trigger={text} triggerClassName={className} disabled={pending} {...confirm} />
+      ) : (
+        <button type="submit" disabled={pending} className={className}>
+          {text}
+        </button>
+      )}
       {state.status === "error" && <span className="text-xs text-danger">{state.message}</span>}
     </form>
   );
@@ -159,7 +156,11 @@ export function ApproveDeactivationButton({ id, phrase }: { id: string; phrase: 
       action={approveDeactivationAction}
       label="Aprobar baja"
       primary
-      confirmText={`¿Aprobar la baja de "${phrase}"? Desde ahora el triaje dejará de detectarla. Quedará registrado.`}
+      confirm={{
+        title: `¿Aprobar la baja de «${phrase}»?`,
+        description: "Desde ahora el triaje dejará de detectar esta frase en las pre-consultas. Quedará registrado quién la aprobó.",
+        confirmLabel: "Sí, aprobar baja",
+      }}
     />
   );
 }
@@ -174,7 +175,11 @@ export function LockButton({ id, phrase }: { id: string; phrase: string }) {
       id={id}
       action={lockRedFlagAction}
       label="🔒 Proteger"
-      confirmText={`¿Proteger "${phrase}"? Nadie podrá desactivarla desde la aplicación, tampoco tú. Solo se revierte con un cambio técnico.`}
+      confirm={{
+        title: `¿Proteger «${phrase}»?`,
+        description: "Nadie podrá desactivarla desde la aplicación, tampoco tú. Solo se revierte con un cambio técnico revisado.",
+        confirmLabel: "Sí, proteger",
+      }}
     />
   );
 }
