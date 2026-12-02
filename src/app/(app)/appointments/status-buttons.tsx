@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/components/toaster";
 import { buttonClass } from "@/lib/ui";
 import { type AppointmentActor, availableTransitions } from "@/domain/appointment-transitions";
 import { idleState } from "@/lib/action-state";
@@ -41,7 +42,15 @@ export function StatusButtons({
   status: AppointmentStatus;
   actor: AppointmentActor;
 }) {
-  const [state, formAction, pending] = useActionState(changeAppointmentStatusAction, initialState);
+  // El aviso emergente se lanza DENTRO de la acción (al llegar la respuesta) y no en un useEffect:
+  // al confirmar una cita desde "Por confirmar", la cita SALE de esa lista y estos botones se
+  // desmontan antes de que un efecto pudiera correr. El store de toasts vive fuera de React, así
+  // que el aviso sobrevive aunque este componente ya no exista.
+  const [state, formAction, pending] = useActionState(async (prev: ChangeStatusState, formData: FormData) => {
+    const result = await changeAppointmentStatusAction(prev, formData);
+    if (result.status === "success") toast.success(result.message);
+    return result;
+  }, initialState);
   const transitions = availableTransitions(status, actor);
   if (transitions.length === 0) return null;
 

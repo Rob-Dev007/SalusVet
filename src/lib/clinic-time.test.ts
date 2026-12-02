@@ -1,7 +1,15 @@
 // TESTS DE LA HORA DE LA CLÍNICA. Las fechas son la fuente clásica de bugs: zonas horarias,
 // medianoche, turnos que la UI ofrece y la validación rechaza (el error de las 16:10).
 import { describe, expect, it } from "vitest";
-import { CLINIC_SLOTS, isBookableSlot, parseClinicDateTime, startOfClinicDay } from "./clinic-time";
+import {
+  addClinicDays,
+  CLINIC_SLOTS,
+  clinicDayKey,
+  formatClinicTime,
+  isBookableSlot,
+  parseClinicDateTime,
+  startOfClinicDay,
+} from "./clinic-time";
 
 describe("CLINIC_SLOTS", () => {
   it("va de 08:00 a 17:30 cada 30 minutos", () => {
@@ -43,5 +51,25 @@ describe("startOfClinicDay", () => {
   it("usa la medianoche de la clínica, no la de UTC", () => {
     // 03:00 UTC del 26 = 22:00 del 25 en Loja → el "hoy" de la clínica todavía es el 25.
     expect(startOfClinicDay(new Date("2026-11-26T03:00:00Z")).toISOString()).toBe("2026-11-25T05:00:00.000Z");
+  });
+});
+
+describe("addClinicDays", () => {
+  it("avanza de medianoche a medianoche de la clínica (05:00 UTC)", () => {
+    const today = new Date("2026-12-01T05:00:00.000Z"); // 00:00 del 1 de diciembre en Loja
+    expect(addClinicDays(today, 1).toISOString()).toBe("2026-12-02T05:00:00.000Z");
+    expect(addClinicDays(today, -30).toISOString()).toBe("2026-11-01T05:00:00.000Z");
+  });
+
+  it("cruza el fin de mes y de año", () => {
+    expect(addClinicDays(new Date("2026-12-31T05:00:00.000Z"), 1).toISOString()).toBe("2027-01-01T05:00:00.000Z");
+  });
+});
+
+describe("clinicDayKey y formatClinicTime", () => {
+  it("las 23:30 de Loja siguen siendo el mismo día aunque en UTC ya sea mañana", () => {
+    const lateNight = new Date("2026-12-03T04:30:00.000Z"); // 23:30 del 2 de diciembre en Loja
+    expect(clinicDayKey(lateNight)).toBe("2026-12-02");
+    expect(formatClinicTime(lateNight)).toBe("23:30");
   });
 });

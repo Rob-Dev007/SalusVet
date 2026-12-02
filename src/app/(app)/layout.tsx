@@ -13,7 +13,7 @@ const navByRole = {
     { href: "/appointments", label: "Citas" },
   ],
   VET: [
-    { href: "/agenda", label: "Agenda" },
+    { href: "/agenda", label: "Panel" },
     { href: "/red-flags", label: "Alertas" },
   ],
   ADMIN: [{ href: "/red-flags", label: "Alertas" }],

@@ -5,6 +5,7 @@ import type { CurrentUser } from "../auth/session";
 import { DomainError } from "../shared/errors";
 import type { BookAppointmentInput, ChangeAppointmentStatusInput } from "./appointment.schemas";
 import { type AppointmentActor, canTransition } from "@/domain/appointment-transitions";
+import { ACTIVE_STATUSES, type ViewFilter, summaryRanges } from "@/domain/vet-dashboard";
 
 const appointmentSelect = {
   id: true,
@@ -117,12 +118,34 @@ export async function listAppointmentsForOwner(ownerId: string) {
   });
 }
 
-export async function listAgendaForVet(vetId: string, from: Date) {
+// PANEL DEL VET: las citas de UNA vista. El filtro (rango, estados, orden) lo decide domain/; aquí
+// solo se traduce a Prisma. `vetId` sale de la sesión: un vet nunca ve la agenda de otro.
+export async function listVetAppointments(vetId: string, filter: ViewFilter) {
   return prisma.appointment.findMany({
-    where: { vetId, scheduledAt: { gte: from } },
-    orderBy: { scheduledAt: "asc" },
+    where: {
+      vetId,
+      scheduledAt: { gte: filter.from, lt: filter.to }, // undefined = sin ese límite (Prisma lo omite)
+      status: filter.statuses ? { in: [...filter.statuses] } : undefined,
+    },
+    orderBy: { scheduledAt: filter.order },
+    take: filter.limit,
     select: appointmentSelect,
   });
+}
+
+// PANEL DEL VET: los números de las tarjetas de resumen (una consulta count por tarjeta).
+// count() en vez de traer las filas: Postgres cuenta y devuelve UN número, no cientos de citas.
+// Promise.all: las cuatro consultas van en PARALELO (con la BD lejos, en serie serían 4 viajes).
+export async function getVetSummary(vetId: string, todayStart: Date) {
+  const { today, nextWeek, last30Days } = summaryRanges(todayStart);
+  const active = { in: [...ACTIVE_STATUSES] };
+  const [todayCount, pendingCount, nextWeekCount, attendedCount] = await Promise.all([
+    prisma.appointment.count({ where: { vetId, status: active, scheduledAt: { gte: today.from, lt: today.to } } }),
+    prisma.appointment.count({ where: { vetId, status: "PENDING", scheduledAt: { gte: todayStart } } }),
+    prisma.appointment.count({ where: { vetId, status: active, scheduledAt: { gte: nextWeek.from, lt: nextWeek.to } } }),
+    prisma.appointment.count({ where: { vetId, status: "ATTENDED", scheduledAt: { gte: last30Days.from, lt: last30Days.to } } }),
+  ]);
+  return { today: todayCount, pending: pendingCount, nextWeek: nextWeekCount, attended30: attendedCount };
 }
 
 export async function listVets() {

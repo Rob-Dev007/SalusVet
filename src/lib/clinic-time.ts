@@ -60,3 +60,27 @@ export function startOfClinicDay(now = new Date()) {
   const local = new TZDate(now, CLINIC_TIME_ZONE);
   return new Date(new TZDate(local.getFullYear(), local.getMonth(), local.getDate(), CLINIC_TIME_ZONE).getTime());
 }
+
+// Suma días a una medianoche de la clínica y devuelve la medianoche resultante (instante UTC).
+// Con TZDate y no con "+ 24 horas": si algún día hubiera horario de verano, un día tendría 23 o
+// 25 horas y sumar milisegundos fijos dejaría la "medianoche" a la 01:00.
+export function addClinicDays(dayStart: Date, days: number) {
+  const local = new TZDate(dayStart, CLINIC_TIME_ZONE);
+  return new Date(new TZDate(local.getFullYear(), local.getMonth(), local.getDate() + days, CLINIC_TIME_ZONE).getTime());
+}
+
+// "10:30" en hora de la clínica.
+export function formatClinicTime(date: Date) {
+  return new Intl.DateTimeFormat("es", { timeZone: CLINIC_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+}
+
+// "jueves, 3 de diciembre" en hora de la clínica (para agrupar citas por día).
+export function formatClinicDay(date: Date) {
+  return new Intl.DateTimeFormat("es", { timeZone: CLINIC_TIME_ZONE, weekday: "long", day: "numeric", month: "long" }).format(date);
+}
+
+// Clave "2026-12-03" del día en la clínica: dos citas del mismo día dan la misma clave.
+export function clinicDayKey(date: Date) {
+  const local = new TZDate(date, CLINIC_TIME_ZONE);
+  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
+}
