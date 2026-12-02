@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Serif_Display, Geist, Geist_Mono } from "next/font/google";
 import { ThemeScript } from "@/components/theme-script";
+import { Toaster } from "@/components/toaster";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,7 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <ThemeScript />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        {/* En el layout RAÍZ y no en el de la app: así un aviso sobrevive a la navegación entre grupos
+            de rutas (ej. "Cuenta creada" aparece en el login y sigue visible al llegar al panel). */}
+        <Toaster />
+      </body>
     </html>
   );
 }

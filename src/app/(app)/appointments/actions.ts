@@ -46,7 +46,8 @@ export async function bookAppointmentAction(
     refresh();
     return {
       status: "success",
-      message: `Cita solicitada para ${appointment.pet.name}. Te avisaremos cuando la confirmen.`,
+      // Título corto para el aviso emergente; el detalle ("te avisaremos…") lo pone el formulario.
+      message: `Cita solicitada para ${appointment.pet.name}`,
       data: { id: appointment.id },
     };
   } catch (error) {

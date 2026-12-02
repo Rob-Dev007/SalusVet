@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { SubmitButton } from "@/components/form";
 import { CHOICE_QUESTION_IDS, CHOICE_QUESTIONS, type ChoiceQuestionId } from "@/domain/questionnaire";
 import { idleState } from "@/lib/action-state";
 import { type QuestionnaireState, submitQuestionnaireAction } from "./actions";
-import { buttonClass } from "@/lib/ui";
 
 const initialState: QuestionnaireState = idleState;
 
@@ -116,13 +116,9 @@ export function QuestionnaireForm({ appointmentId, petName }: { appointmentId: s
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-border pt-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className={buttonClass()}
-        >
-          {pending ? "Enviando…" : "Enviar al veterinario"}
-        </button>
+        <SubmitButton pending={pending} pendingLabel="Enviando…">
+          Enviar al veterinario
+        </SubmitButton>
         <p aria-live="polite" className={`text-sm ${state.status === "error" ? "text-danger" : "text-brand"}`}>
           {state.status !== "idle" && state.message}
         </p>

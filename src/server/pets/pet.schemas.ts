@@ -47,7 +47,12 @@ export const CreatePetSchema = z.object({
   ),
 
   weightKg: z.preprocess(
-    blankToUndefined,
+    // En Ecuador el decimal se escribe con COMA ("12,5"). Number("12,5") da NaN y el usuario veía
+    // "Debe ser un número" por escribir como siempre escribe. Aceptamos ambas: coma → punto.
+    (value) => {
+      const blank = blankToUndefined(value);
+      return typeof blank === "string" ? blank.trim().replace(",", ".") : blank;
+    },
     z.coerce
       .number({ error: "Debe ser un número" }) //          "12.5" (string) → 12.5 (number)
       .positive({ error: "Debe ser mayor que 0" })
