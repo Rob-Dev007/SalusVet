@@ -2,7 +2,7 @@
 
 /* ============================================================================
    TEMA DE SALUSVET
-   Paleta oficial (banner de la marca): azul marino #0B4A86 + celeste #D6E4F5 + blanco.
+   Paleta oficial (fondo del logo): azul marino #015187 + celeste #D6E4F5 + blanco.
 
    Los componentes NUNCA usan colores directos (bg-blue-900, text-zinc-500...).
    Usan TOKENS SEMÁNTICOS que dicen PARA QUÉ sirve el color (bg-primary, text-muted...).
@@ -19,18 +19,18 @@
   --foreground: #0f2236;
   --surface: #f4f8fc; /*            Tarjetas, inputs */
   --border: #d6e0eb;
-  --muted: #5a6b80; /*              Texto secundario (contraste 5.3:1 sobre blanco) */
-  --primary: #0b4a86; /*            Azul marino de la marca: botones principales */
-  --primary-hover: #083a6b;
+  --muted: #475a6f; /*              Texto secundario: contraste 7:1 sobre blanco (antes 5.3:1, se leía lavado) */
+  --primary: #015187; /*            Azul marino OFICIAL (el del logo): botones principales */
+  --primary-hover: #013a63; /*      Más oscuro: el hover se NOTA (antes la diferencia era mínima) */
   --primary-foreground: #ffffff;
-  --brand: #0b4a86; /*              Logotipo, enlaces y acentos de texto */
+  --brand: #015187; /*              Logotipo, enlaces y acentos de texto */
   --accent: #d6e4f5; /*             Celeste del logo: fondos suaves, insignias */
-  --accent-foreground: #0b4a86;
+  --accent-foreground: #013a63; /* Un tono más oscuro: texto sobre celeste se lee mejor */
   --danger: #c62828;
-  --ring: rgb(11 74 134 / 0.35); /* Anillo de foco y sombras de hover */
+  --ring: rgb(1 81 135 / 0.35); /* Anillo de foco y sombras de hover */
   /* Flecha del <select>. Va como imagen SVG, y una imagen no puede leer variables CSS: por eso
      cada tema define la suya con el color de --muted ya escrito (%23 = "#"). */
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235a6b80' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475a6f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
   color-scheme: light; /*           Inputs nativos (calendario, selects) en claro */
 }
 
@@ -39,7 +39,7 @@
   --foreground: #e7eef7;
   --surface: #0d2540;
   --border: #1d3a5c;
-  --muted: #9fb2c8;
+  --muted: #b3c3d6; /*              Más claro: más contraste sobre el fondo oscuro */
   --primary: #2c6fb8; /*            Más claro que en modo claro para destacar sobre fondo oscuro */
   --primary-hover: #3a7fcb;
   --primary-foreground: #ffffff;
@@ -48,7 +48,7 @@
   --accent-foreground: #cfe0f5;
   --danger: #f08a8a;
   --ring: rgb(169 200 238 / 0.35);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239fb2c8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b3c3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -66,6 +66,10 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
+  /* Azul marino OFICIAL, tomado del fondo del logo. Es FIJO en ambos temas (no cambia en modo
+     oscuro): se usa en piezas de identidad como el hero, para que el logo se funda con su fondo
+     sin que se note el borde de la imagen. Se usa como bg-navy / text-navy. */
+  --color-navy: #015187;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
-import { homePathFor } from "@/lib/routes";
 import { getOptionalUser } from "@/server/auth/session";
 import { MainNav } from "./main-nav";
 import { SignOutButton } from "./sign-out-button";
@@ -49,7 +47,9 @@ async function UserNav() {
   // (enlace activo, menú móvil). Los componentes de servidor se pasan como props ya renderizados.
   return (
     <MainNav
-      logo={<Wordmark href={user ? homePathFor(user.role) : "/"} />}
+      // El logo SIEMPRE lleva al sitio ("/"): es la convención que todo usuario espera. El panel de
+      // cada rol (Agenda, Mascotas...) ya está a un clic en los enlaces del menú.
+      logo={<Wordmark />}
       items={user ? navByRole[user.role] : []}
       userName={user?.name}
       actions={

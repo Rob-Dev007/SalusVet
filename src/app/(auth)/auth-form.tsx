@@ -36,6 +36,16 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     const email = String(form.get("email"));
     const password = String(form.get("password"));
 
+    // CONFIRMAR CONTRASEÑA: es una ayuda contra TYPOS (en un campo de puntos no ves lo que
+    // escribes), no una regla de seguridad. Por eso se comprueba solo aquí, en el cliente, y
+    // "confirmPassword" NO se envía al servidor: al servidor le basta con UNA contraseña.
+    if (isSignUp && password !== String(form.get("confirmPassword"))) {
+      setPending(false);
+      setError("Las contraseñas no coinciden");
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="confirmPassword"]')?.focus();
+      return;
+    }
+
     // El cliente llama a /api/auth/*. La validación que importa ocurre en el servidor;
     // aquí solo recogemos el resultado. Fíjate: no enviamos "role". Y si lo enviáramos,
     // el servidor lo ignoraría (input: false en lib/auth.ts).
@@ -60,13 +70,20 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       {isSignUp && (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Nombre
-          <input name="name" required autoComplete="name" className={inputClass} />
+          <input name="name" required autoComplete="name" placeholder="Ej. Ana Torres" className={inputClass} />
         </label>
       )}
 
       <label className="flex flex-col gap-1 text-sm font-medium">
         Email
-        <input name="email" type="email" required autoComplete="email" className={inputClass} />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="tucorreo@ejemplo.com"
+          className={inputClass}
+        />
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -78,10 +95,27 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           minLength={isSignUp ? 10 : undefined}
           // Ayuda a los gestores de contraseñas a guardar o autocompletar correctamente
           autoComplete={isSignUp ? "new-password" : "current-password"}
+          // El placeholder NO reemplaza a la etiqueta (desaparece al escribir): solo da una pista.
+          placeholder={isSignUp ? "Mínimo 10 caracteres" : "Tu contraseña"}
           className={inputClass}
         />
         {isSignUp && <span className="text-xs font-normal text-muted">Mínimo 10 caracteres</span>}
       </label>
+
+      {isSignUp && (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Confirmar contraseña
+          <input
+            name="confirmPassword"
+            type="password"
+            required
+            minLength={10}
+            autoComplete="new-password"
+            placeholder="Repite la contraseña"
+            className={inputClass}
+          />
+        </label>
+      )}
 
       <p aria-live="polite" className="min-h-5 text-sm text-danger">
         {error}
