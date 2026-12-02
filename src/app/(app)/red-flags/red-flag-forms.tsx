@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SubmitButton } from "@/components/form";
 import { buttonClass } from "@/lib/ui";
 import { idleState } from "@/lib/action-state";
 import {
@@ -59,13 +60,9 @@ export function AddRedFlagForm() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className={buttonClass()}
-        >
-          {pending ? "Guardando…" : "Añadir alerta"}
-        </button>
+        <SubmitButton pending={pending} pendingLabel="Guardando…">
+          Añadir alerta
+        </SubmitButton>
         <p aria-live="polite" className={`text-sm ${state.status === "error" ? "text-danger" : "text-brand"}`}>
           {state.status !== "idle" && state.message}
         </p>
