@@ -2,7 +2,12 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
+import { sendEmail } from "@/lib/email";
+import { resetPasswordEmail } from "@/lib/email-templates";
 import { prisma } from "@/lib/prisma";
+
+const RESET_TOKEN_MINUTES = 30;
 
 // Configuración CENTRAL de autenticación (lado servidor).
 export const auth = betterAuth({
@@ -14,6 +19,28 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 10, // NIST recomienda longitud por encima de reglas de "símbolos raros"
     autoSignIn: true, //      Tras registrarse, queda con sesión iniciada
+
+    // ---- RECUPERAR CONTRASEÑA ----
+    // Better Auth genera un token de UN SOLO USO, lo guarda en la tabla Verification y nos pasa la
+    // URL. Si el email no existe, responde EXACTAMENTE igual (y hasta simula el trabajo): nadie puede
+    // averiguar qué correos están registrados probando en este formulario.
+    resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60, // En segundos. 30 min: tiempo de sobra para abrir el correo
+    // Al cambiar la contraseña se cierran TODAS las sesiones: si alguien robó la cuenta, queda fuera.
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      // after(): el correo se envía DESPUÉS de responder. Dos razones:
+      //   1. Si se enviara antes, un email EXISTENTE tardaría más en responder (el viaje a Gmail) que
+      //      uno inexistente, y esa diferencia de tiempo revelaría quién está registrado.
+      //   2. Si Gmail falla, la respuesta al usuario no se rompe; el error queda en los logs.
+      // En Vercel, after() mantiene viva la función hasta que termina el envío.
+      after(async () => {
+        try {
+          await sendEmail({ to: user.email, ...resetPasswordEmail({ name: user.name, url, minutes: RESET_TOKEN_MINUTES }) });
+        } catch (error) {
+          console.error("No se pudo enviar el correo de recuperación:", error);
+        }
+      });
+    },
   },
 
   session: {
