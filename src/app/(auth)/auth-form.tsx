@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FocusEvent, type FormEvent, useState } from "react";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { toast } from "@/components/toaster";
+import { emailError, MIN_PASSWORD, newPasswordErrors } from "@/domain/credentials";
 import { authClient } from "@/lib/auth-client";
 import { homePathFor } from "@/lib/routes";
 
@@ -19,35 +20,23 @@ const errorMessages: Record<string, string> = {
 };
 const fallbackError = "No pudimos completar la operación. Inténtalo de nuevo.";
 
-const MIN_PASSWORD = 10; // Igual que minPasswordLength en lib/auth.ts
-
 type FieldName = "name" | "email" | "password" | "confirmPassword";
 type Errors = Partial<Record<FieldName, string>>;
 
-// VALIDACIÓN EN EL NAVEGADOR. Es solo COMODIDAD: avisa al instante, sin esperar al servidor.
-// La validación que PROTEGE sigue en el servidor (Better Auth), porque esta se puede saltar
-// enviando la petición a mano. Por eso las reglas son las mismas: no prometemos algo que el
-// servidor después rechace.
+// Las reglas (email, largo y confirmación de contraseña) viven en domain/credentials.ts: las comparten
+// el registro, el inicio de sesión y restablecer contraseña.
 function validate(values: Record<FieldName, string>, isSignUp: boolean): Errors {
   const errors: Errors = {};
   if (isSignUp && !values.name.trim()) errors.name = "Escribe tu nombre";
-
-  if (!values.email.trim()) errors.email = "Escribe tu email";
-  // Regex SENCILLA a propósito: "algo@algo.algo". Las regex "perfectas" de email son enormes y
-  // aun así fallan; la prueba real de que un email existe es enviarle un correo.
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Revisa el email, parece incompleto";
-
-  if (!values.password) errors.password = "Escribe tu contraseña";
-  else if (isSignUp && values.password.length < MIN_PASSWORD)
-    errors.password = `Faltan ${MIN_PASSWORD - values.password.length} caracteres (mínimo ${MIN_PASSWORD})`;
-
-  // CONFIRMAR CONTRASEÑA: es una ayuda contra TYPOS (en un campo de puntos no ves lo que escribes),
-  // no una regla de seguridad. Por eso se comprueba solo aquí y "confirmPassword" NO se envía.
+  errors.email = emailError(values.email);
   if (isSignUp) {
-    if (!values.confirmPassword) errors.confirmPassword = "Repite la contraseña";
-    else if (values.confirmPassword !== values.password) errors.confirmPassword = "Las contraseñas no coinciden";
+    Object.assign(errors, newPasswordErrors(values.password, values.confirmPassword));
+  } else if (!values.password) {
+    // Al INICIAR sesión no exigimos el largo: si la contraseña es incorrecta, lo dirá el servidor.
+    errors.password = "Escribe tu contraseña";
   }
-  return errors;
+  // Quitamos las claves sin error (emailError devuelve undefined si está bien).
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as Errors;
 }
 
 function readValues(form: HTMLFormElement): Record<FieldName, string> {
@@ -169,6 +158,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           {...control("password")}
         />
       </Field>
+
+      {/* Fuera del <label> a propósito: un enlace dentro de una etiqueta hace que tocar el texto
+          "Contraseña" también lo active. Va justo debajo del campo, donde se busca. */}
+      {!isSignUp && (
+        <Link href="/forgot-password" className="link-underline -mt-2 self-end text-sm text-brand">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      )}
 
       {isSignUp && (
         <Field label="Confirmar contraseña" htmlFor="confirmPassword" errors={visible("confirmPassword")}>
