@@ -5,24 +5,29 @@
 // Sin "server-only": lo usan Server y Client Components por igual (son solo strings).
 
 type Variant = "primary" | "secondary" | "danger" | "dangerSolid" | "soft";
-type Size = "sm" | "md";
+type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium " +
+  // group: un ícono DENTRO del botón (la flecha →) puede reaccionar al hover del botón (group-hover:).
+  "group inline-flex items-center justify-center rounded-lg " +
   // Al pasar el mouse el botón "se levanta" 1px y gana sombra: se nota que es clicable.
   // Deshabilitado: sin hover ni elevación (no promete algo que no va a pasar).
   "hover:-translate-y-px disabled:pointer-events-none disabled:opacity-60";
 
+// El peso de la letra (font-*) y el espacio interno (gap-*) van AQUÍ y no en `base`: si base dijera
+// font-medium y lg dijera font-semibold, chocarían y ganaría la que vaya después en el CSS generado.
 const sizes: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2 text-sm",
+  sm: "gap-1.5 px-3 py-1.5 text-xs font-medium",
+  md: "gap-1.5 px-4 py-2 text-sm font-medium",
+  // Llamados a la acción de la portada: más grandes y con más aire (área de toque cómoda en móvil).
+  lg: "gap-2 px-5 py-3 text-sm font-semibold sm:px-6 sm:text-base",
 };
 
 const variants: Record<Variant, string> = {
   // Acción principal de la pantalla (una por zona, idealmente).
   primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:shadow-md hover:shadow-primary/30",
   // Acción secundaria: borde neutro que se tiñe de la marca al pasar el mouse.
-  secondary: "border border-border bg-background text-foreground hover:border-primary hover:text-brand hover:shadow-sm",
+  secondary: "border border-border bg-background text-foreground hover:border-primary hover:text-brand hover:shadow-md hover:shadow-primary/15",
   // Acción destructiva o que no se deshace fácil (cancelar una cita): roja en reposo con borde,
   // se RELLENA de rojo al pasar el mouse para que quede claro qué va a pasar antes del clic.
   danger: "border border-danger/50 text-danger hover:bg-danger hover:text-background hover:shadow-md hover:shadow-danger/25",
