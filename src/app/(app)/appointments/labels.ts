@@ -36,6 +36,15 @@ export const transitionLabels: Record<AppointmentStatus, string> = {
   NO_SHOW: "No se presentó",
 };
 
+// Aviso emergente tras cambiar el estado (lo que PASÓ, en pasado).
+export const transitionSuccess: Record<AppointmentStatus, string> = {
+  PENDING: "Cita reabierta",
+  CONFIRMED: "Cita confirmada",
+  CANCELLED: "Cita cancelada",
+  ATTENDED: "Cita marcada como atendida",
+  NO_SHOW: "Registrado: no se presentó",
+};
+
 // Insignias: cada estado conserva su "semáforo" (ámbar = espera, azul marca = confirmada...)
 // con variantes oscuras explícitas. "dark:" responde al tema elegido (ver globals.css).
 export const statusBadgeClass: Record<AppointmentStatus, string> = {

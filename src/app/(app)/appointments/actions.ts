@@ -10,6 +10,7 @@ import {
 import { bookAppointment, changeAppointmentStatus } from "@/server/appointments/appointment.service";
 import type { ActionState } from "@/lib/action-state";
 import { DomainError } from "@/server/shared/errors";
+import { transitionSuccess } from "./labels";
 
 export type BookAppointmentState = ActionState<{ id: string }>;
 export type ChangeStatusState = ActionState;
@@ -69,7 +70,7 @@ export async function changeAppointmentStatusAction(
 
     await changeAppointmentStatus(user, parsed.data);
     refresh();
-    return { status: "success", message: "Listo", data: undefined };
+    return { status: "success", message: transitionSuccess[parsed.data.to], data: undefined };
   } catch (error) {
     if (error instanceof DomainError) return { status: "error", message: error.message };
     throw error;
