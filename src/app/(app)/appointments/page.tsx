@@ -112,8 +112,14 @@ async function OwnerAppointmentList() {
             </dl>
 
             {/* Acciones al pie, separadas del contenido. */}
-            {(active || appointment.preConsultation) && (
+            {(active || appointment.preConsultation || appointment.clinicalRecord) && (
               <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                {/* Después de la consulta, lo que más le importa al dueño: qué tiene y qué hacer. */}
+                {appointment.clinicalRecord && (
+                  <Link href={`/pets/${appointment.pet.id}`} className={buttonClass("primary", "sm")}>
+                    Ver diagnóstico e indicaciones →
+                  </Link>
+                )}
                 {appointment.preConsultation ? (
                   <Link href={`/appointments/${appointment.id}/pre-consultation`} className={buttonClass("secondary", "sm")}>
                     Ver pre-consulta enviada ✓

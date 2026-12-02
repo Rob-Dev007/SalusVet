@@ -94,9 +94,14 @@ async function PetList() {
 
             {/* Acción natural después de registrar: agendarle una cita. mt-auto la empuja al fondo
                 para que los botones queden alineados aunque las tarjetas tengan distinto alto. */}
-            <Link href="/appointments" className={`${buttonClass("secondary", "sm")} mt-auto self-start`}>
-              Agendar cita →
-            </Link>
+            <div className="mt-auto flex flex-wrap gap-2">
+              <Link href="/appointments" className={buttonClass("secondary", "sm")}>
+                Agendar cita →
+              </Link>
+              <Link href={`/pets/${pet.id}`} className={buttonClass("soft", "sm")}>
+                Historial clínico
+              </Link>
+            </div>
           </li>
         ))}
       </ul>

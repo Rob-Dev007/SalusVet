@@ -16,6 +16,9 @@ const appointmentSelect = {
   vet: { select: { id: true, name: true } },
   // Relación 1:1 opcional: null si el dueño aún no hizo la pre-consulta.
   preConsultation: { select: { urgency: true, chiefComplaint: true, summary: true, symptoms: true, aiModel: true } },
+  // Solo el id: para saber SI hay ficha (botón "Llenar ficha" o "Ver ficha"). Su contenido se lee
+  // en otra consulta, con permisos según quién mira.
+  clinicalRecord: { select: { id: true } },
 } as const;
 
 // P2002 = Prisma tradujo una violación de UNIQUE de Postgres.
