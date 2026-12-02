@@ -88,7 +88,14 @@ export function QuestionnaireForm({ appointmentId, petName }: { appointmentId: s
         <label htmlFor="medication" className="text-sm font-medium">
           ¿Toma algún medicamento? <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <input id="medication" name="medication" maxLength={300} defaultValue={values?.medication} className={inputClass} />
+        <input
+          id="medication"
+          name="medication"
+          maxLength={300}
+          placeholder="Ej. Meloxicam 1 vez al día"
+          defaultValue={values?.medication}
+          className={inputClass}
+        />
         <FieldErrors errors={errors?.medication} />
       </div>
 
@@ -96,7 +103,15 @@ export function QuestionnaireForm({ appointmentId, petName }: { appointmentId: s
         <label htmlFor="notes" className="text-sm font-medium">
           ¿Algo más que deba saber el veterinario? <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <textarea id="notes" name="notes" rows={2} maxLength={500} defaultValue={values?.notes} className={inputClass} />
+        <textarea
+          id="notes"
+          name="notes"
+          rows={2}
+          maxLength={500}
+          placeholder="Ej. Se pone muy nervioso con otros perros en la sala"
+          defaultValue={values?.notes}
+          className={inputClass}
+        />
         <FieldErrors errors={errors?.notes} />
       </div>
 

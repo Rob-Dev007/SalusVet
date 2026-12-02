@@ -33,7 +33,7 @@ export function CreatePetForm() {
   return (
     <form key={formKey} action={formAction} className="grid gap-4 sm:grid-cols-2" noValidate>
       <Field label="Nombre *" name="name" errors={errors?.name}>
-        <input id="name" name="name" defaultValue={values?.name} className={inputClass} />
+        <input id="name" name="name" placeholder="Ej. Firulais" defaultValue={values?.name} className={inputClass} />
       </Field>
 
       <Field label="Especie *" name="species" errors={errors?.species}>
@@ -50,7 +50,7 @@ export function CreatePetForm() {
       </Field>
 
       <Field label="Raza" name="breed" errors={errors?.breed}>
-        <input id="breed" name="breed" defaultValue={values?.breed} className={inputClass} />
+        <input id="breed" name="breed" placeholder="Ej. Mestizo, Labrador…" defaultValue={values?.breed} className={inputClass} />
       </Field>
 
       <Field label="Sexo" name="sex" errors={errors?.sex}>
@@ -80,7 +80,14 @@ export function CreatePetForm() {
 
       <div className="sm:col-span-2">
         <Field label="Notas (alergias, antecedentes…)" name="notes" errors={errors?.notes}>
-          <textarea id="notes" name="notes" rows={3} defaultValue={values?.notes} className={inputClass} />
+          <textarea
+            id="notes"
+            name="notes"
+            rows={3}
+            placeholder="Ej. Alérgico al pollo, le dan miedo los ruidos fuertes"
+            defaultValue={values?.notes}
+            className={inputClass}
+          />
         </Field>
       </div>
 
