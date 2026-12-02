@@ -46,7 +46,9 @@ export async function createPetAction(
     const pet = await createPet(user.id, parsed.data);
 
     refresh(); // Vuelve a renderizar la página para que el listado muestre la nueva mascota
-    return { status: "success", message: `${pet.name} quedó registrado`, data: { id: pet.id } };
+    // Título del aviso emergente. "Registramos a Luna" y no "Luna quedó registrado": así no
+    // asumimos el género de la mascota.
+    return { status: "success", message: `Registramos a ${pet.name}`, data: { id: pet.id } };
   } catch (error) {
     // Errores de NEGOCIO → mensaje para el usuario.
     if (error instanceof DomainError) {
