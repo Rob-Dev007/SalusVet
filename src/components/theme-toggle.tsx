@@ -60,10 +60,13 @@ export function ThemeToggle() {
   const next = order[(order.indexOf(choice) + 1) % order.length];
 
   return (
+    // w-24 FIJO: "Sistema", "Claro" y "Oscuro" miden distinto. Con ancho automático, el botón crecía o
+    // se encogía al cambiar de tema y empujaba los enlaces del menú (justify-between reparte el espacio
+    // que sobra). Mismo ancho que el marcador de arriba: tampoco salta cuando React lo pinta.
     <button
       type="button"
       onClick={() => setChoice(next)}
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium text-muted hover:text-foreground"
+      className="inline-flex h-8 w-24 items-center justify-center gap-1.5 rounded-full border border-border text-xs font-medium text-muted hover:text-foreground"
       aria-label={`Tema: ${labels[choice]}. Cambiar a ${labels[next]}`}
       title={`Cambiar a ${labels[next]}`}
     >
