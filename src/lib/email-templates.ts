@@ -18,7 +18,9 @@ export function escapeHtml(value: string) {
 }
 
 export function resetPasswordEmail({ name, url, minutes }: { name: string; url: string; minutes: number }) {
-  const firstName = name.trim().split(/\s+/)[0] || "hola";
+  // "Dra. Laura Méndez" → "Dra. Laura" (el título va pegado al nombre, no lo reemplaza).
+  const [first = "", second] = name.trim().split(/\s+/);
+  const firstName = (/^dra?\.?$/i.test(first) && second ? `${first} ${second}` : first) || "hola";
   const safeName = escapeHtml(firstName);
   const safeUrl = escapeHtml(url);
 

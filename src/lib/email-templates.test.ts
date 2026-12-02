@@ -19,6 +19,10 @@ describe("resetPasswordEmail", () => {
     expect(email.html).toContain("30 minutos");
   });
 
+  it("conserva el título junto al nombre (Dra. Laura, no solo «Dra.»)", () => {
+    expect(resetPasswordEmail({ name: "Dra. Laura Méndez", url, minutes: 30 }).text).toContain("Hola Dra. Laura,");
+  });
+
   it("un nombre malicioso llega escapado al HTML", () => {
     const email = resetPasswordEmail({ name: "<script>robar()</script>", url, minutes: 30 });
     expect(email.html).not.toContain("<script>");
