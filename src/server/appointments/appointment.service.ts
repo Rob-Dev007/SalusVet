@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { CurrentUser } from "../auth/session";
 import { DomainError } from "../shared/errors";
 import type { BookAppointmentInput, ChangeAppointmentStatusInput } from "./appointment.schemas";
-import { type AppointmentActor, canTransition } from "@/domain/appointment-transitions";
+import { type AppointmentActor, canTransition, timeBlockReason } from "@/domain/appointment-transitions";
 import { ACTIVE_STATUSES, type ViewFilter, dayProgress, summaryRanges, weekBuckets } from "@/domain/vet-dashboard";
 import { addClinicDays } from "@/lib/clinic-time";
 
@@ -78,7 +78,7 @@ export async function changeAppointmentStatus(user: CurrentUser, input: ChangeAp
   return prisma.$transaction(async (tx) => {
     const appointment = await tx.appointment.findUnique({
       where: { id: input.appointmentId },
-      select: { status: true, vetId: true, pet: { select: { ownerId: true } } },
+      select: { status: true, scheduledAt: true, vetId: true, pet: { select: { ownerId: true } } },
     });
 
     // ¿Qué RELACIÓN tiene este usuario con ESTA cita? (no basta con su rol global)
@@ -93,6 +93,10 @@ export async function changeAppointmentStatus(user: CurrentUser, input: ChangeAp
     if (!canTransition(from, input.to, actor)) {
       throw new DomainError("INVALID_TRANSITION", "Esa acción no está disponible para esta cita");
     }
+    // CUÁNDO: confirmar una cita que ya pasó, cancelarla (dueño) después de la hora, o marcar
+    // "no se presentó" antes de la hora. Mensaje específico: aquí sí sirve saber el porqué.
+    const blocked = timeBlockReason(input.to, actor, appointment.scheduledAt, new Date());
+    if (blocked) throw new DomainError("INVALID_TRANSITION", blocked);
 
     // La guarda va en el WHERE (lo vimos en la Fase 1): solo actualiza si SIGUE en el estado que
     // leímos. Si otro usuario la cambió en este instante, count = 0 y abortamos.

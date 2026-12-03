@@ -5,7 +5,14 @@
 // error (por ejemplo, que el dueño pueda marcarse "atendido"), este test falla.
 import { describe, expect, it } from "vitest";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
-import { type AppointmentActor, availableTransitions, canTransition } from "./appointment-transitions";
+import {
+  type AppointmentActor,
+  availableTransitions,
+  availableTransitionsAt,
+  canTransition,
+  canTransitionAt,
+  timeBlockReason,
+} from "./appointment-transitions";
 
 const STATUSES: AppointmentStatus[] = ["PENDING", "CONFIRMED", "CANCELLED", "ATTENDED", "NO_SHOW"];
 const ACTORS: AppointmentActor[] = ["OWNER", "VET"];
@@ -43,5 +50,48 @@ describe("availableTransitions (los botones de la UI)", () => {
 
   it.each(["CANCELLED", "ATTENDED", "NO_SHOW"] as const)("%s es terminal: nadie puede cambiarla", (status) => {
     for (const actor of ACTORS) expect(availableTransitions(status, actor)).toEqual([]);
+  });
+});
+
+describe("reglas de tiempo", () => {
+  const NOW = new Date("2026-12-03T15:00:00Z");
+  const PAST = new Date("2026-12-02T15:00:00Z");
+  const FUTURE = new Date("2026-12-04T15:00:00Z");
+
+  it("una cita pendiente del pasado ya no se puede confirmar (el bug)", () => {
+    expect(canTransitionAt("PENDING", "CONFIRMED", "VET", PAST, NOW)).toBe(false);
+    expect(canTransitionAt("PENDING", "CONFIRMED", "VET", FUTURE, NOW)).toBe(true);
+    expect(timeBlockReason("CONFIRMED", "VET", PAST, NOW)).toMatch(/ya pasó/);
+  });
+
+  it("exactamente a la hora de la cita cuenta como empezada", () => {
+    expect(canTransitionAt("PENDING", "CONFIRMED", "VET", NOW, NOW)).toBe(false);
+    expect(canTransitionAt("CONFIRMED", "NO_SHOW", "VET", NOW, NOW)).toBe(true);
+  });
+
+  it("el dueño cancela solo antes; la clínica también después (limpia solicitudes viejas)", () => {
+    expect(canTransitionAt("PENDING", "CANCELLED", "OWNER", PAST, NOW)).toBe(false);
+    expect(canTransitionAt("PENDING", "CANCELLED", "OWNER", FUTURE, NOW)).toBe(true);
+    expect(canTransitionAt("PENDING", "CANCELLED", "VET", PAST, NOW)).toBe(true);
+  });
+
+  it("«no se presentó» solo después de la hora", () => {
+    expect(canTransitionAt("CONFIRMED", "NO_SHOW", "VET", FUTURE, NOW)).toBe(false);
+    expect(canTransitionAt("CONFIRMED", "NO_SHOW", "VET", PAST, NOW)).toBe(true);
+  });
+
+  it("atendida no tiene regla de tiempo (el paciente puede llegar antes)", () => {
+    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", FUTURE, NOW)).toBe(true);
+  });
+
+  it("los botones respetan el tiempo: pendiente del pasado → solo cancelar (vet), nada (dueño)", () => {
+    expect(availableTransitionsAt("PENDING", "VET", PAST, NOW)).toEqual(["CANCELLED"]);
+    expect(availableTransitionsAt("PENDING", "OWNER", PAST, NOW)).toEqual([]);
+    expect(availableTransitionsAt("CONFIRMED", "VET", FUTURE, NOW)).toEqual(["ATTENDED", "CANCELLED"]);
+  });
+
+  it("el tiempo nunca habilita lo que la tabla prohíbe", () => {
+    expect(canTransitionAt("CANCELLED", "CONFIRMED", "VET", FUTURE, NOW)).toBe(false);
+    expect(canTransitionAt("PENDING", "CONFIRMED", "OWNER", FUTURE, NOW)).toBe(false);
   });
 });

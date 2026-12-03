@@ -84,3 +84,9 @@ export function clinicDayKey(date: Date) {
   const local = new TZDate(date, CLINIC_TIME_ZONE);
   return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
 }
+
+// ¿Ya llegó la hora de la cita? (exactamente a la hora cuenta como empezada). `now` se puede pasar
+// para que toda una página use la MISMA hora; por defecto, la actual.
+export function hasStarted(scheduledAt: Date, now = new Date()) {
+  return scheduledAt.getTime() <= now.getTime();
+}

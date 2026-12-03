@@ -9,6 +9,7 @@ import { listPetsByOwner } from "@/server/pets/pet.service";
 import { BookAppointmentForm } from "./book-appointment-form";
 import { statusAccentClass, statusBadgeClass, statusDescriptions, statusLabels } from "./labels";
 import { StatusButtons } from "./status-buttons";
+import { availableTransitionsAt } from "@/domain/appointment-transitions";
 
 export const metadata: Metadata = { title: "Mis citas · SalusVet" };
 
@@ -59,6 +60,7 @@ async function BookingSection() {
 async function OwnerAppointmentList() {
   const user = await requireRole("OWNER");
   const appointments = await listAppointmentsForOwner(user.id);
+  const now = new Date(); // Una sola hora para toda la lista: decide qué botones de estado se ven
 
   if (appointments.length === 0) {
     return <p className="text-sm text-muted">Todavía no agendaste citas.</p>;
@@ -129,7 +131,10 @@ async function OwnerAppointmentList() {
                     Completar pre-consulta →
                   </Link>
                 )}
-                <StatusButtons appointmentId={appointment.id} status={appointment.status} actor="OWNER" />
+                <StatusButtons
+                  appointmentId={appointment.id}
+                  transitions={availableTransitionsAt(appointment.status, "OWNER", appointment.scheduledAt, now)}
+                />
               </div>
             )}
           </li>
