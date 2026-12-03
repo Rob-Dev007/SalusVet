@@ -90,6 +90,7 @@ model User {
   pets                          Pet[]                     @relation("PetOwner") // 1:N · un dueño tiene muchas mascotas
   vetAppointments               Appointment[]             @relation("VetAppointments") // 1:N · un vet atiende muchas citas
   statusChanges                 AppointmentStatusChange[] @relation("StatusChangedBy") // 1:N · auditoría: cambios que hizo este usuario
+  clinicalRecords               ClinicalRecord[]          @relation("ClinicalRecordAuthor") // 1:N · fichas que escribió este vet
   sessions                      Session[] // 1:N · un usuario puede tener sesiones abiertas en varios dispositivos
   accounts                      Account[] // 1:N · formas de iniciar sesión (contraseña, Google...)
   redFlagsCreated               RedFlagKeyword[]          @relation("RedFlagCreatedBy") //     Auditoría: alertas que añadió este vet
@@ -213,6 +214,7 @@ model Appointment {
   //                                                                               SetNull EXIGE que el campo sea opcional (String?)
 
   preConsultation PreConsultation? // 1:0..1 · "?" en el lado SIN la FK = puede o no existir
+  clinicalRecord  ClinicalRecord? //  1:0..1 · la ficha clínica, solo si la cita fue atendida
   statusHistory   AppointmentStatusChange[] // 1:N · la línea de tiempo de estados
 
   createdAt DateTime @default(now())
@@ -333,4 +335,46 @@ model RateLimitBucket {
 
   @@id([key, windowStart]) // La clave compuesta es lo que permite el ON CONFLICT atómico
   @@index([windowStart]) //   Para borrar rápido las ventanas viejas
+}
+
+// FICHA CLÍNICA: lo que el veterinario registra al atender una cita. El HISTORIAL CLÍNICO de una
+// mascota es la lista de sus fichas, en orden (se llega por Appointment.petId, que ya tiene índice).
+//
+// Quién ve qué (lo aplica el servicio, ver server/clinical-records):
+//   · Veterinarios: la ficha completa.
+//   · Dueño: solo diagnosis, treatment, instructions y nextCheckup. El examen y las notas internas
+//     NUNCA salen del servidor hacia el navegador del dueño.
+model ClinicalRecord {
+  id String @id @default(cuid())
+
+  // 1:1 con la cita. @unique = una cita tiene COMO MÁXIMO una ficha (Postgres lo garantiza).
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  //                                                                            └─ Una cita con ficha no se borra: es un registro médico
+
+  // Autor: el vet que la escribió. Es el ÚNICO que puede editarla.
+  authorId String
+  author   User   @relation("ClinicalRecordAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  // ---- Signos vitales (opcionales: no siempre se pueden tomar, ej. un animal muy agresivo) ----
+  weightKg        Decimal? @db.Decimal(6, 2) // Mismo tipo que Pet.weightKg
+  temperatureC    Decimal? @db.Decimal(4, 1) // 38.5 °C · (4,1) → hasta 999.9, sobra
+  heartRate       Int? //                       Latidos por minuto
+  respiratoryRate Int? //                       Respiraciones por minuto
+
+  // ---- Notas SOLO para veterinarios ----
+  anamnesis     String? @db.Text // Lo que cuenta el dueño, ampliado en consulta
+  physicalExam  String? @db.Text // Hallazgos del examen físico
+  internalNotes String? @db.Text // Observaciones internas (no las ve el dueño)
+
+  // ---- Lo que VE el dueño ----
+  diagnosis    String    @db.Text // Obligatorio: una ficha sin diagnóstico no dice nada
+  treatment    String?   @db.Text // Medicamentos, dosis, procedimientos
+  instructions String?   @db.Text // Indicaciones para casa
+  nextCheckup  DateTime? @db.Date //  Próximo control sugerido (solo fecha)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt // Si difiere de createdAt, la UI muestra "editada"
+
+  @@index([authorId])
 }

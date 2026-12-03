@@ -6,6 +6,7 @@ import { DASHBOARD_VIEWS, type DashboardView, parseDashboardView, viewFilter } f
 import { clinicDayKey, formatClinicDay, formatClinicTime, startOfClinicDay } from "@/lib/clinic-time";
 import { getVetSummary, listVetAppointments } from "@/server/appointments/appointment.service";
 import { requireRole } from "@/server/auth/session";
+import { buttonClass } from "@/lib/ui";
 import { statusAccentClass, statusBadgeClass, statusLabels, urgencyBadgeClass, urgencyLabels } from "../appointments/labels";
 import { StatusButtons } from "../appointments/status-buttons";
 import { speciesLabels } from "../pets/labels";
@@ -222,8 +223,21 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
             <p className="mt-2 text-xs text-muted">Sin pre-consulta.</p>
           )}
 
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <StatusButtons appointmentId={appointment.id} status={appointment.status} actor="VET" />
+            {/* Ficha clínica: solo tiene sentido en una cita atendida. Las reglas finas (autor, vet
+                asignado) las vuelve a aplicar la página de la ficha. */}
+            {appointment.status === "ATTENDED" && (
+              <Link
+                href={`/appointments/${appointment.id}/record`}
+                className={buttonClass(appointment.clinicalRecord ? "secondary" : "primary", "sm")}
+              >
+                {appointment.clinicalRecord ? "Ver ficha" : "Llenar ficha"}
+              </Link>
+            )}
+            <Link href={`/pets/${appointment.pet.id}`} className="link-underline text-sm text-brand">
+              Historial de {appointment.pet.name}
+            </Link>
           </div>
         </div>
       </div>
