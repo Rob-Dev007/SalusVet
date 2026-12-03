@@ -5,7 +5,8 @@ import type { CurrentUser } from "../auth/session";
 import { DomainError } from "../shared/errors";
 import type { BookAppointmentInput, ChangeAppointmentStatusInput } from "./appointment.schemas";
 import { type AppointmentActor, canTransition } from "@/domain/appointment-transitions";
-import { ACTIVE_STATUSES, type ViewFilter, summaryRanges } from "@/domain/vet-dashboard";
+import { ACTIVE_STATUSES, type ViewFilter, dayProgress, summaryRanges, weekBuckets } from "@/domain/vet-dashboard";
+import { addClinicDays } from "@/lib/clinic-time";
 
 const appointmentSelect = {
   id: true,
@@ -149,6 +150,45 @@ export async function getVetSummary(vetId: string, todayStart: Date) {
     prisma.appointment.count({ where: { vetId, status: "ATTENDED", scheduledAt: { gte: last30Days.from, lt: last30Days.to } } }),
   ]);
   return { today: todayCount, pending: pendingCount, nextWeek: nextWeekCount, attended30: attendedCount };
+}
+
+// PANEL DEL VET: lo que da "vida" al panel, en UNA ida a la BD (tres consultas en paralelo).
+//   · next:  la próxima cita activa desde AHORA (no desde medianoche: la de las 08:00 ya pasó).
+//   · today: cuántas citas de hoy hay en cada estado → barra de progreso del día.
+//   · week:  solo las FECHAS de las citas activas de los próximos 7 días → gráfico de barras.
+export async function getVetInsights(vetId: string, todayStart: Date, now = new Date()) {
+  const { today } = summaryRanges(todayStart);
+  const weekEnd = addClinicDays(todayStart, 7);
+  const active = { in: [...ACTIVE_STATUSES] };
+
+  const [next, todayByStatus, weekDates] = await Promise.all([
+    prisma.appointment.findFirst({
+      where: { vetId, status: active, scheduledAt: { gte: now } },
+      orderBy: { scheduledAt: "asc" },
+      select: appointmentSelect,
+    }),
+    // groupBy: Postgres agrupa y cuenta (GROUP BY status). Llegan 5 filas como mucho, no las citas.
+    prisma.appointment.groupBy({
+      by: ["status"],
+      where: { vetId, scheduledAt: { gte: today.from, lt: today.to } },
+      _count: { _all: true },
+    }),
+    prisma.appointment.findMany({
+      where: { vetId, status: active, scheduledAt: { gte: todayStart, lt: weekEnd } },
+      select: { scheduledAt: true },
+    }),
+  ]);
+
+  return {
+    next,
+    today: dayProgress(Object.fromEntries(todayByStatus.map((row) => [row.status, row._count._all]))),
+    week: weekBuckets(todayStart, weekDates.map((row) => row.scheduledAt)),
+  };
+}
+
+// Insignia del menú lateral ("Panel · 3"): solicitudes que esperan respuesta. Un solo count.
+export async function countPendingForVet(vetId: string, todayStart: Date) {
+  return prisma.appointment.count({ where: { vetId, status: "PENDING", scheduledAt: { gte: todayStart } } });
 }
 
 export async function listVets() {
