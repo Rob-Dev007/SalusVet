@@ -11,7 +11,7 @@ import { requireRole } from "@/server/auth/session";
 import { statusAccentClass, statusBadgeClass, statusLabels, urgencyBadgeClass, urgencyLabels } from "../appointments/labels";
 import { StatusButtons } from "../appointments/status-buttons";
 import { speciesLabels } from "../pets/labels";
-import { CountUp, Countdown, LiveClock } from "./live";
+import { CountUp, Countdown, LiveClock } from "@/components/live";
 
 export const metadata: Metadata = { title: "Panel · SalusVet" };
 

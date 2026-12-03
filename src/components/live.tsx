@@ -1,6 +1,6 @@
 "use client";
 
-// PIEZAS "VIVAS" DEL PANEL: lo único que necesita JavaScript en el navegador.
+// PIEZAS "VIVAS" (panel del vet y citas del dueño): lo único que necesita JavaScript en el navegador.
 // El resto del panel es HTML del servidor; estas islas pequeñas se actualizan solas.
 //
 // Hidratación: el servidor pinta el texto con SU hora y el navegador lo recalcula con la suya.
