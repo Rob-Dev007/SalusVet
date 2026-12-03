@@ -7,7 +7,7 @@
 //
 // Lógica PURA (sin BD ni framework): se testea con fechas fijas, sin montar nada.
 import type { AppointmentStatus } from "@/generated/prisma/enums";
-import { addClinicDays } from "@/lib/clinic-time";
+import { addClinicDays, clinicDayKey } from "@/lib/clinic-time";
 
 export const DASHBOARD_VIEWS = {
   hoy: { label: "Hoy", empty: "No tienes citas para hoy." },
@@ -60,5 +60,42 @@ export function summaryRanges(todayStart: Date) {
     today: { from: todayStart, to: addClinicDays(todayStart, 1) },
     nextWeek: { from: addClinicDays(todayStart, 1), to: addClinicDays(todayStart, 8) },
     last30Days: { from: addClinicDays(todayStart, -30), to: addClinicDays(todayStart, 1) },
+  };
+}
+
+// ---- GRÁFICO DE LA SEMANA ----
+// Cuántas citas activas hay en cada uno de los próximos `days` días (hoy incluido). Recibe solo
+// las FECHAS (la consulta trae una columna, no la cita entera) y devuelve un grupo por día, también
+// los días vacíos: un gráfico con huecos saltados mentiría sobre la semana.
+export type DayBucket = { key: string; day: Date; count: number };
+
+export function weekBuckets(todayStart: Date, dates: readonly Date[], days = 7): DayBucket[] {
+  const buckets = Array.from({ length: days }, (_, i) => {
+    const day = addClinicDays(todayStart, i);
+    return { key: clinicDayKey(day), day, count: 0 };
+  });
+  const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]));
+  for (const date of dates) {
+    const bucket = byKey.get(clinicDayKey(date));
+    if (bucket) bucket.count++; // Fuera del rango: se ignora (no inventa días)
+  }
+  return buckets;
+}
+
+// ---- PROGRESO DEL DÍA ----
+// Una cita está "resuelta" cuando ya no espera nada: atendida, no se presentó o cancelada.
+// Las canceladas cuentan como resueltas pero no ocupan agenda: el total son las que hubo que mirar.
+const RESOLVED_STATUSES: readonly AppointmentStatus[] = ["ATTENDED", "NO_SHOW", "CANCELLED"];
+
+export function dayProgress(counts: Partial<Record<AppointmentStatus, number>>) {
+  const total = Object.values(counts).reduce((sum, n) => sum + (n ?? 0), 0);
+  const resolved = RESOLVED_STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+  return {
+    total,
+    resolved,
+    attended: counts.ATTENDED ?? 0,
+    remaining: total - resolved,
+    // Día sin citas = 0 %, no NaN (0 / 0).
+    percent: total === 0 ? 0 : Math.round((resolved / total) * 100),
   };
 }
