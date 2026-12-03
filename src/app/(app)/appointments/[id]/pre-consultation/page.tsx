@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { formatClinicDateTime } from "@/lib/clinic-time";
+import { formatClinicDateTime, hasStarted } from "@/lib/clinic-time";
 import { requireRole } from "@/server/auth/session";
 import { getPreConsultationAI } from "@/server/pre-consultation/ai";
 import { getPreConsultationView } from "@/server/pre-consultation/pre-consultation.service";
@@ -70,6 +70,16 @@ async function PreConsultationContent({ params }: { params: Promise<{ id: string
       <>
         {header}
         <p className="mt-6 text-sm text-muted">La pre-consulta solo está disponible para citas activas.</p>
+      </>
+    );
+  }
+
+  // Misma regla que el servicio: después de la hora de la cita ya no tiene sentido.
+  if (hasStarted(appointment.scheduledAt)) {
+    return (
+      <>
+        {header}
+        <p className="mt-6 text-sm text-muted">La hora de esta cita ya pasó: la pre-consulta ya no está disponible.</p>
       </>
     );
   }

@@ -5,7 +5,6 @@ import type { AppointmentStatus } from "@/generated/prisma/enums";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { toast } from "@/components/toaster";
 import { buttonClass } from "@/lib/ui";
-import { type AppointmentActor, availableTransitions } from "@/domain/appointment-transitions";
 import { idleState } from "@/lib/action-state";
 import { type ChangeStatusState, changeAppointmentStatusAction } from "./actions";
 import { transitionLabels } from "./labels";
@@ -31,16 +30,16 @@ const confirmations: Partial<
 
 const variantFor = (to: AppointmentStatus) => (to === "CANCELLED" ? "danger" : to === "NO_SHOW" ? "secondary" : "primary");
 
-// Los botones salen de la MISMA tabla de transiciones que usa el servidor para autorizar.
+// Los botones salen de la MISMA regla que usa el servidor para autorizar (availableTransitionsAt,
+// tabla + tiempo). La calcula la página, en el SERVIDOR, y llega como `transitions`: así "ahora" es
+// la hora del servidor y no la del navegador (que puede estar mal o diferir al hidratar).
 // Ocultarlos es comodidad; si alguien fuerza la petición, el servicio la rechaza igual.
 export function StatusButtons({
   appointmentId,
-  status,
-  actor,
+  transitions,
 }: {
   appointmentId: string;
-  status: AppointmentStatus;
-  actor: AppointmentActor;
+  transitions: readonly AppointmentStatus[];
 }) {
   // El aviso emergente se lanza DENTRO de la acción (al llegar la respuesta) y no en un useEffect:
   // al confirmar una cita desde "Por confirmar", la cita SALE de esa lista y estos botones se
@@ -51,7 +50,6 @@ export function StatusButtons({
     if (result.status === "success") toast.success(result.message);
     return result;
   }, initialState);
-  const transitions = availableTransitions(status, actor);
   if (transitions.length === 0) return null;
 
   return (

@@ -34,6 +34,7 @@ async function loadOwnedAppointment(ownerId: string, appointmentId: string) {
     select: {
       id: true,
       status: true,
+      scheduledAt: true,
       reason: true,
       preConsultation: { select: { id: true } },
       pet: {
@@ -46,6 +47,10 @@ async function loadOwnedAppointment(ownerId: string, appointmentId: string) {
   // Solo tiene sentido antes de la consulta: una cita cancelada o atendida no la necesita.
   if (appointment.status !== "PENDING" && appointment.status !== "CONFIRMED") {
     throw new DomainError("INVALID_TRANSITION", "La pre-consulta solo está disponible para citas activas");
+  }
+  // ...y antes de la HORA de la cita: después, el veterinario ya la vio (o la cita venció).
+  if (appointment.scheduledAt.getTime() <= Date.now()) {
+    throw new DomainError("INVALID_TRANSITION", "La hora de esta cita ya pasó: la pre-consulta ya no está disponible");
   }
   if (appointment.preConsultation) {
     throw new DomainError("CONFLICT", "Esta cita ya tiene una pre-consulta enviada");

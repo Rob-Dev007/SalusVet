@@ -7,6 +7,7 @@ import { authBaseURL } from "@/lib/auth-url";
 import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail } from "@/lib/email-templates";
 import { prisma } from "@/lib/prisma";
+import { consumeAuthRateLimit } from "@/lib/rate-limit-store";
 
 const RESET_TOKEN_MINUTES = 30;
 
@@ -63,6 +64,20 @@ export const auth = betterAuth({
         // Sin esto, cualquiera podría registrarse con role: "ADMIN" (mass assignment).
         input: false,
       },
+    },
+  },
+
+  // LÍMITE DE INTENTOS, guardado en la BD (ver consumeAuthRateLimit): así vale para TODAS las
+  // instancias de Vercel, no para cada una por separado. Activo solo en producción (lo normal en
+  // Better Auth): en desarrollo uno se equivoca de contraseña seguido y no queremos bloquearnos.
+  // Reglas que ya trae Better Auth: login y registro 3 cada 10 s; recuperar contraseña 3 por minuto;
+  // el resto, 100 cada 10 s.
+  rateLimit: {
+    customStorage: { consume: (key, rule) => consumeAuthRateLimit(key, rule) },
+    customRules: {
+      // El navegador pregunta por la sesión en cada navegación: limitarla no protege nada y
+      // sumaría una escritura en la BD a cada página. (Leer la sesión no revela ni cambia datos.)
+      "/get-session": false,
     },
   },
 

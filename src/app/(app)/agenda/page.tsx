@@ -10,8 +10,9 @@ import { getVetInsights, getVetSummary, listVetAppointments } from "@/server/app
 import { requireRole } from "@/server/auth/session";
 import { statusAccentClass, statusBadgeClass, statusLabels, urgencyBadgeClass, urgencyLabels } from "../appointments/labels";
 import { StatusButtons } from "../appointments/status-buttons";
+import { availableTransitionsAt } from "@/domain/appointment-transitions";
 import { speciesLabels } from "../pets/labels";
-import { CountUp, Countdown, LiveClock } from "./live";
+import { CountUp, Countdown, LiveClock } from "@/components/live";
 
 export const metadata: Metadata = { title: "Panel · SalusVet" };
 
@@ -166,9 +167,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/agenda">[
               <p className="text-sm text-muted">{DASHBOARD_VIEWS[view].empty}</p>
             </div>
           ) : view === "hoy" ? (
-            <AppointmentList appointments={appointments} />
+            <AppointmentList appointments={appointments} now={now} />
           ) : (
-            <GroupedByDay appointments={appointments} />
+            <GroupedByDay appointments={appointments} now={now} />
           )}
         </div>
       </section>
@@ -370,7 +371,7 @@ function WeekChart({ week }: { week: DayBucket[] }) {
 // ---- LISTA DE CITAS ----
 // Agrupa por DÍA de la clínica. Las citas ya llegan ordenadas: basta con abrir un grupo nuevo cada
 // vez que cambia el día (un solo recorrido, sin ordenar de nuevo).
-function GroupedByDay({ appointments }: { appointments: Appointment[] }) {
+function GroupedByDay({ appointments, now }: { appointments: Appointment[]; now: Date }) {
   const groups: { key: string; day: Date; items: Appointment[] }[] = [];
   for (const appointment of appointments) {
     const key = clinicDayKey(appointment.scheduledAt);
@@ -388,24 +389,25 @@ function GroupedByDay({ appointments }: { appointments: Appointment[] }) {
             <span className="rounded-full bg-surface px-2 py-0.5 font-medium ring-1 ring-border">{group.items.length}</span>
             <span aria-hidden className="h-px flex-1 bg-border" />
           </h3>
-          <AppointmentList appointments={group.items} />
+          <AppointmentList appointments={group.items} now={now} />
         </section>
       ))}
     </div>
   );
 }
 
-function AppointmentList({ appointments }: { appointments: Appointment[] }) {
+// `now` llega desde arriba (una sola hora para toda la página): decide qué botones de estado se ven.
+function AppointmentList({ appointments, now }: { appointments: Appointment[]; now: Date }) {
   return (
     <ul className="flex flex-col gap-3">
       {appointments.map((appointment) => (
-        <AppointmentCard key={appointment.id} appointment={appointment} />
+        <AppointmentCard key={appointment.id} appointment={appointment} now={now} />
       ))}
     </ul>
   );
 }
 
-function AppointmentCard({ appointment }: { appointment: Appointment }) {
+function AppointmentCard({ appointment, now }: { appointment: Appointment; now: Date }) {
   const pre = appointment.preConsultation;
   return (
     // Franja de color a la izquierda según el estado: se reconoce de un vistazo.
@@ -483,7 +485,10 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <StatusButtons appointmentId={appointment.id} status={appointment.status} actor="VET" />
+            <StatusButtons
+              appointmentId={appointment.id}
+              transitions={availableTransitionsAt(appointment.status, "VET", appointment.scheduledAt, now)}
+            />
             {/* Ficha clínica: solo tiene sentido en una cita atendida. Las reglas finas (autor, vet
                 asignado) las vuelve a aplicar la página de la ficha. */}
             {appointment.status === "ATTENDED" && (

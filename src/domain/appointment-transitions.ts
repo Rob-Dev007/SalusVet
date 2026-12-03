@@ -41,3 +41,40 @@ export function availableTransitions(from: AppointmentStatus, actor: Appointment
   const allowed: Partial<Record<AppointmentStatus, readonly AppointmentActor[]>> = appointmentTransitions[from];
   return (Object.keys(allowed) as AppointmentStatus[]).filter((to) => allowed[to]?.includes(actor));
 }
+
+// ---- REGLAS DE TIEMPO ----
+// La tabla de arriba dice QUIÉN puede hacer cada cambio; estas reglas dicen CUÁNDO. Sin ellas, una
+// cita PENDIENTE de la semana pasada se podía "confirmar" (el panel la ocultaba, pero el servidor
+// la aceptaba si alguien abría la página o forzaba la petición).
+//   · Confirmar:          solo ANTES de la hora de la cita (confirmar algo que ya pasó no tiene sentido).
+//   · Cancelar (dueño):   solo antes de la hora. Después ya no es "cancelar", es no presentarse.
+//                         La clínica SÍ puede cancelar después: así limpia solicitudes viejas.
+//   · No se presentó:     solo DESPUÉS de la hora (antes, el dueño todavía puede llegar).
+// Devuelve el motivo del bloqueo (para mostrarlo) o null si el tiempo lo permite.
+export function timeBlockReason(
+  to: AppointmentStatus,
+  actor: AppointmentActor,
+  scheduledAt: Date,
+  now: Date,
+): string | null {
+  const started = scheduledAt.getTime() <= now.getTime();
+  if (to === "CONFIRMED" && started) return "Esta cita ya pasó: no se puede confirmar.";
+  if (to === "CANCELLED" && actor === "OWNER" && started) return "La cita ya pasó: no se puede cancelar.";
+  if (to === "NO_SHOW" && !started) return "Todavía no es la hora de la cita.";
+  return null;
+}
+
+// Tabla + tiempo: lo que el servidor exige y lo que la UI ofrece como botones.
+export function canTransitionAt(
+  from: AppointmentStatus,
+  to: AppointmentStatus,
+  actor: AppointmentActor,
+  scheduledAt: Date,
+  now: Date,
+) {
+  return canTransition(from, to, actor) && timeBlockReason(to, actor, scheduledAt, now) === null;
+}
+
+export function availableTransitionsAt(from: AppointmentStatus, actor: AppointmentActor, scheduledAt: Date, now: Date) {
+  return availableTransitions(from, actor).filter((to) => timeBlockReason(to, actor, scheduledAt, now) === null);
+}

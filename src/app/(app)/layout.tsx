@@ -5,7 +5,7 @@ import { startOfClinicDay } from "@/lib/clinic-time";
 import { countPendingForVet } from "@/server/appointments/appointment.service";
 import { getOptionalUser } from "@/server/auth/session";
 import { Sidebar, type SidebarItem } from "./sidebar";
-import { SIDEBAR_COOKIE } from "./sidebar-cookie";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar-cookie";
 
 // Navegación por rol. Ocultar enlaces es COMODIDAD, no seguridad: cada página vuelve a verificar
 // el rol con requireRole(), y cada acción con el servicio.
@@ -31,11 +31,12 @@ const roleLabels: Record<Role, string> = {
 //   · El MARCO es estático. La barra depende de la sesión y de una cookie, así que va dentro de
 //     <Suspense>, como exige cacheComponents; mientras llega se ve un esqueleto del mismo tamaño.
 //   · El contenido deja a la izquierda el ancho de la barra (lg:pl-64), o el de la barra colapsada
-//     (lg:pl-20) si DENTRO hay un <aside data-collapsed>. Lo decide CSS con :has(): el layout no
-//     necesita saber el estado, y no hay JavaScript moviendo el contenido.
+//     (lg:pl-20) si <html> tiene data-sidebar="collapsed". Ese atributo lo pone theme-script ANTES
+//     del primer pintado (leyendo la cookie) y lo actualiza la barra al colapsar: así ni el
+//     contenido ni el esqueleto "saltan" mientras llega la barra real.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="min-h-dvh transition-[padding] duration-300 ease-out lg:pl-64 lg:has-[aside[data-collapsed]]:pl-20">
+    <div className="min-h-dvh transition-[padding] duration-300 ease-out lg:pl-64 lg:in-data-[sidebar=collapsed]:pl-20">
       <Suspense fallback={<SidebarSkeleton />}>
         <AppSidebar />
       </Suspense>
@@ -70,7 +71,7 @@ function SidebarSkeleton() {
   return (
     <div aria-hidden>
       <div className="h-14 border-b border-border lg:hidden" />
-      <div className="fixed inset-y-0 left-0 hidden w-64 border-r border-border bg-surface lg:block" />
+      <div className="fixed inset-y-0 left-0 hidden w-64 border-r border-border bg-surface lg:block in-data-[sidebar=collapsed]:w-20" />
     </div>
   );
 }

@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import { type IconName, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { authClient } from "@/lib/auth-client";
-import { SIDEBAR_COOKIE } from "./sidebar-cookie";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar-cookie";
 
 export type SidebarItem = { href: string; label: string; icon: IconName; badge?: number };
 export type SidebarUser = { name: string; roleLabel: string };
@@ -72,6 +72,9 @@ export function Sidebar({
     setCollapsed(next);
     // Un año. SameSite=Lax: la cookie no viaja en peticiones que vienen de otros sitios.
     document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=31536000; samesite=lax`;
+    // El layout mueve el contenido según <html data-sidebar> (lo pone theme-script al cargar).
+    if (next) document.documentElement.dataset.sidebar = "collapsed";
+    else delete document.documentElement.dataset.sidebar;
   }
 
   return (
@@ -102,7 +105,7 @@ export function Sidebar({
 
       <aside
         id="app-sidebar"
-        data-collapsed={collapsed || undefined} // El layout lo lee con :has() para mover el contenido
+        data-collapsed={collapsed || undefined}
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-surface transition-[translate,width] duration-300 ease-out lg:translate-x-0 ${
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         } ${collapsed ? "lg:w-20" : "lg:w-64"}`}
