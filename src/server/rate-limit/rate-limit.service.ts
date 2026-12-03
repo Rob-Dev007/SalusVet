@@ -1,8 +1,7 @@
 // RATE LIMITING contra la BD. Las reglas y la aritmética viven en @/domain/rate-limit (puras);
-// aquí solo contamos de forma ATÓMICA.
+// El contador atómico vive en @/lib/rate-limit-store (lo comparte con el límite de Better Auth).
 import "server-only";
 import { after } from "next/server";
-import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   AI_RATE_LIMITS,
@@ -11,28 +10,10 @@ import {
   type RateLimitRule,
   windowStart,
 } from "@/domain/rate-limit";
+import { incrementBuckets } from "@/lib/rate-limit-store";
 import { RateLimitError } from "../shared/errors";
 
 const DAY_MS = 24 * 60 * 60_000;
-
-// Suma 1 a cada contador y devuelve el total NUEVO, todo en UNA sentencia:
-//
-//   INSERT ... ON CONFLICT (key, windowStart) DO UPDATE SET count = count + 1 RETURNING count
-//
-// ¿Por qué no "leer el contador, comparar y luego sumar"? Es el mismo TOCTOU de siempre: diez
-// peticiones simultáneas leerían todas "29", todas pasarían, y el límite de 30 dejaría pasar 39.
-// Con el upsert, Postgres bloquea la fila mientras suma: cada petición ve SU número (30, 31, 32...).
-//
-// Es SQL a mano porque Prisma no garantiza un upsert atómico con clave compuesta. $queryRaw con
-// plantilla (`...${valor}`) envía los valores como PARÁMETROS, nunca concatenados: sin inyección SQL.
-async function hit(buckets: ReadonlyArray<{ key: string; windowStart: Date }>) {
-  const rows = Prisma.join(buckets.map((b) => Prisma.sql`(${b.key}, ${b.windowStart}, 1)`));
-  return prisma.$queryRaw<Array<{ key: string; count: number }>>`
-    INSERT INTO "RateLimitBucket" ("key", "windowStart", "count")
-    VALUES ${rows}
-    ON CONFLICT ("key", "windowStart") DO UPDATE SET "count" = "RateLimitBucket"."count" + 1
-    RETURNING "key", "count"`;
-}
 
 // Cada llamada a la IA pasa por aquí ANTES de llamar al proveedor. Lanza RateLimitError si el
 // dueño (o su IP) superó algún límite.
@@ -50,7 +31,7 @@ export async function enforceAiRateLimit(client: { userId: string; ip: string | 
     return key ? [{ rule, key, windowStart: windowStart(now, rule.windowMs) }] : [];
   });
 
-  const counts = new Map((await hit(checks)).map((row) => [row.key, row.count]));
+  const counts = new Map((await incrementBuckets(checks)).map((row) => [row.key, row.count]));
   const result = evaluateRateLimit(
     checks.map(({ rule, key }) => ({ rule, count: counts.get(key) ?? 0 })),
     now,
@@ -75,3 +56,4 @@ export async function enforceAiRateLimit(client: { userId: string; ip: string | 
     );
   }
 }
+

@@ -93,15 +93,16 @@ const eslintConfig = defineConfig([
   },
 
   // 5) lib/: infraestructura y utilidades compartidas. No sube a server/ ni a la UI.
-  //    Excepciones con nombre propio: prisma.ts y auth.ts SON la conexión a la BD, y anthropic.ts
-  //    es la configuración del SDK (usa sus tipos).
+  //    Excepciones con nombre propio: prisma.ts y auth.ts SON la conexión a la BD,
+  //    rate-limit-store.ts es el almacenamiento del límite de intentos (lo usan auth.ts y server/),
+  //    y anthropic.ts es la configuración del SDK (usa sus tipos).
   {
     files: ["src/lib/**/*.ts"],
-    ignores: ["src/lib/prisma.ts", "src/lib/auth.ts", "src/lib/anthropic.ts"],
+    ignores: ["src/lib/prisma.ts", "src/lib/auth.ts", "src/lib/rate-limit-store.ts", "src/lib/anthropic.ts"],
     rules: { "no-restricted-imports": restrict(DB, AI_SDKS, UI, SERVER) },
   },
   {
-    files: ["src/lib/prisma.ts", "src/lib/auth.ts", "src/lib/anthropic.ts"],
+    files: ["src/lib/prisma.ts", "src/lib/auth.ts", "src/lib/rate-limit-store.ts", "src/lib/anthropic.ts"],
     rules: { "no-restricted-imports": restrict(UI, SERVER) },
   },
 
