@@ -1,63 +1,76 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Wordmark } from "@/components/wordmark";
+import type { Role } from "@/generated/prisma/enums";
+import { startOfClinicDay } from "@/lib/clinic-time";
+import { countPendingForVet } from "@/server/appointments/appointment.service";
 import { getOptionalUser } from "@/server/auth/session";
-import { MainNav } from "./main-nav";
-import { SignOutButton } from "./sign-out-button";
+import { Sidebar, type SidebarItem } from "./sidebar";
+import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 
 // Navegación por rol. Ocultar enlaces es COMODIDAD, no seguridad: cada página vuelve a verificar
 // el rol con requireRole(), y cada acción con el servicio.
-const navByRole = {
+const navByRole: Record<Role, readonly SidebarItem[]> = {
   OWNER: [
-    { href: "/pets", label: "Mascotas" },
-    { href: "/appointments", label: "Citas" },
+    { href: "/pets", label: "Mascotas", icon: "paw" },
+    { href: "/appointments", label: "Citas", icon: "calendar" },
   ],
   VET: [
-    { href: "/agenda", label: "Panel" },
-    { href: "/red-flags", label: "Alertas" },
+    { href: "/agenda", label: "Panel", icon: "dashboard" },
+    { href: "/red-flags", label: "Alertas", icon: "alert" },
   ],
-  ADMIN: [{ href: "/red-flags", label: "Alertas" }],
-} as const;
+  ADMIN: [{ href: "/red-flags", label: "Alertas", icon: "alert" }],
+};
 
-// Layout de la zona privada. El encabezado es estático; lo que depende de la sesión va dentro
-// de <Suspense>, como exige cacheComponents.
+const roleLabels: Record<Role, string> = {
+  OWNER: "Dueño de mascota",
+  VET: "Veterinario",
+  ADMIN: "Administrador",
+};
+
+// Layout de la zona privada: barra lateral + contenido.
+//   · El MARCO es estático. La barra depende de la sesión y de una cookie, así que va dentro de
+//     <Suspense>, como exige cacheComponents; mientras llega se ve un esqueleto del mismo tamaño.
+//   · El contenido deja a la izquierda el ancho de la barra (lg:pl-64), o el de la barra colapsada
+//     (lg:pl-20) si DENTRO hay un <aside data-collapsed>. Lo decide CSS con :has(): el layout no
+//     necesita saber el estado, y no hay JavaScript moviendo el contenido.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
-      <header className="border-b border-border">
-        <Suspense
-          fallback={
-            <div className="mx-auto w-full max-w-3xl px-4 py-3">
-              <Wordmark />
-            </div>
-          }
-        >
-          <UserNav />
-        </Suspense>
-      </header>
+    <div className="min-h-dvh transition-[padding] duration-300 ease-out lg:pl-64 lg:has-[aside[data-collapsed]]:pl-20">
+      <Suspense fallback={<SidebarSkeleton />}>
+        <AppSidebar />
+      </Suspense>
       {children}
-    </>
+    </div>
   );
 }
 
-async function UserNav() {
+async function AppSidebar() {
   const user = await getOptionalUser();
+  if (!user) return null; // Sin sesión cada página redirige al login: no hay menú que mostrar
 
-  // El servidor decide QUÉ mostrar (enlaces del rol, nombre); MainNav (cliente) decide CÓMO
-  // (enlace activo, menú móvil). Los componentes de servidor se pasan como props ya renderizados.
+  const [cookieStore, pending] = await Promise.all([
+    cookies(),
+    // Insignia "Panel · 3": solo el veterinario tiene solicitudes que responder.
+    user.role === "VET" ? countPendingForVet(user.id, startOfClinicDay()) : Promise.resolve(0),
+  ]);
+
+  const items = navByRole[user.role].map((item) => (item.href === "/agenda" ? { ...item, badge: pending } : item));
+
   return (
-    <MainNav
-      // El logo SIEMPRE lleva al sitio ("/"): es la convención que todo usuario espera. El panel de
-      // cada rol (Agenda, Mascotas...) ya está a un clic en los enlaces del menú.
-      logo={<Wordmark />}
-      items={user ? navByRole[user.role] : []}
-      userName={user?.name}
-      actions={
-        <>
-          <ThemeToggle />
-          {user && <SignOutButton />}
-        </>
-      }
+    <Sidebar
+      items={items}
+      user={{ name: user.name, roleLabel: roleLabels[user.role] }}
+      initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed"}
     />
+  );
+}
+
+// Misma forma que la barra real: barra superior en móvil, columna a la izquierda en escritorio.
+function SidebarSkeleton() {
+  return (
+    <div aria-hidden>
+      <div className="h-14 border-b border-border lg:hidden" />
+      <div className="fixed inset-y-0 left-0 hidden w-64 border-r border-border bg-surface lg:block" />
+    </div>
   );
 }

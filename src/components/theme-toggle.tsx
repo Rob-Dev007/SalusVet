@@ -53,9 +53,11 @@ function subscribe(notify: () => void) {
   };
 }
 
-export function ThemeToggle() {
+// compact: solo el ícono, en un círculo (para la barra lateral colapsada, donde no cabe el texto).
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const choice = useSyncExternalStore(subscribe, readChoice, () => null);
-  if (choice === null) return <span className="inline-block h-8 w-24" aria-hidden />;
+  const size = compact ? "size-8" : "h-8 w-24";
+  if (choice === null) return <span className={`inline-block ${size}`} aria-hidden />;
 
   const next = order[(order.indexOf(choice) + 1) % order.length];
 
@@ -66,12 +68,12 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setChoice(next)}
-      className="inline-flex h-8 w-24 items-center justify-center gap-1.5 rounded-full border border-border text-xs font-medium text-muted hover:text-foreground"
+      className={`inline-flex ${size} shrink-0 items-center justify-center gap-1.5 rounded-full border border-border text-xs font-medium text-muted hover:border-primary hover:text-foreground`}
       aria-label={`Tema: ${labels[choice]}. Cambiar a ${labels[next]}`}
       title={`Cambiar a ${labels[next]}`}
     >
       <span aria-hidden>{icons[choice]}</span>
-      {labels[choice]}
+      {!compact && labels[choice]}
     </button>
   );
 }

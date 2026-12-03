@@ -314,3 +314,37 @@ body {
     }
   }
 }
+
+/* PANEL (agenda/page.tsx): animaciones de entrada.
+   · rise-in: cada bloque sube un poco y aparece. El retraso (animation-delay) lo pone cada bloque:
+     entran uno tras otro, en cascada. fill-mode "both": invisible ANTES de su turno.
+   · bar-grow: las barras de la semana crecen desde abajo.
+   · progress-ring: el anillo del progreso se dibuja desde 0 hasta su valor.
+   Con "reducir movimiento" activado, la regla de más arriba las deja en ~0 ms. */
+.rise-in {
+  animation: rise-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    scale: 1 0;
+  }
+}
+.progress-ring {
+  transition: stroke-dashoffset 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: progress-ring 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+}
+@keyframes progress-ring {
+  from {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
