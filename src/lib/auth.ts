@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
+import { authBaseURL } from "@/lib/auth-url";
 import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail } from "@/lib/email-templates";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,9 @@ const RESET_TOKEN_MINUTES = 30;
 
 // Configuración CENTRAL de autenticación (lado servidor).
 export const auth = betterAuth({
+  // Direcciones donde vive la app (producción, previews de Vercel, localhost). Ver auth-url.ts.
+  baseURL: authBaseURL(process.env),
+
   // Better Auth lee y escribe User, Session, Account y Verification a través de Prisma:
   // una sola tabla de usuarios, la nuestra, con sus FK hacia Pet y Appointment.
   database: prismaAdapter(prisma, { provider: "postgresql" }),
