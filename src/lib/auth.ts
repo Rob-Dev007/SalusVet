@@ -1,8 +1,10 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
+import { nameError } from "@/domain/credentials";
 import { authBaseURL } from "@/lib/auth-url";
 import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail } from "@/lib/email-templates";
@@ -67,6 +69,20 @@ export const auth = betterAuth({
     },
   },
 
+  // VALIDAR EL NOMBRE EN EL SERVIDOR. Better Auth acepta cualquier "name" (vacío, solo espacios o de
+  // miles de caracteres) en el registro y en /update-user. Los formularios ya lo validan, pero
+  // cualquiera puede llamar a esos endpoints a mano. Estos hooks corren justo antes de escribir en la
+  // BD, vengan de donde vengan los datos: es la regla que PROTEGE (la del navegador es comodidad).
+  databaseHooks: {
+    user: {
+      create: { before: async (user) => ({ data: { ...user, name: checkedName(user.name) } }) },
+      update: {
+        // En un update solo llegan los campos que cambian: si no cambia el nombre, no hay nada que revisar.
+        before: async (user) => (typeof user.name === "string" ? { data: { ...user, name: checkedName(user.name) } } : undefined),
+      },
+    },
+  },
+
   // LÍMITE DE INTENTOS, guardado en la BD (ver consumeAuthRateLimit): así vale para TODAS las
   // instancias de Vercel, no para cada una por separado. Activo solo en producción (lo normal en
   // Better Auth): en desarrollo uno se equivoca de contraseña seguido y no queremos bloquearnos.
@@ -78,6 +94,9 @@ export const auth = betterAuth({
       // El navegador pregunta por la sesión en cada navegación: limitarla no protege nada y
       // sumaría una escritura en la BD a cada página. (Leer la sesión no revela ni cambia datos.)
       "/get-session": false,
+      // Cambiar la contraseña pide la ACTUAL: sin un límite propio, alguien con la sesión abierta en
+      // un equipo ajeno podría probar contraseñas a 100 por cada 10 s (la regla general).
+      "/change-password": { window: 60, max: 5 },
     },
   },
 
@@ -89,3 +108,11 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+// Nombre válido → el mismo, sin espacios sobrantes. Inválido → error 400 con el mensaje de la regla
+// (el mismo texto que muestra el formulario).
+function checkedName(name: string) {
+  const error = nameError(name);
+  if (error) throw new APIError("BAD_REQUEST", { message: error });
+  return name.trim();
+}

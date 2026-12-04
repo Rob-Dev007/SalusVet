@@ -1,5 +1,5 @@
-// REGLAS DE EMAIL Y CONTRASEÑA para validar EN EL NAVEGADOR (registro, inicio de sesión, recuperar
-// y restablecer contraseña). Antes vivían dentro de auth-form.tsx; ahora las usan tres formularios,
+// REGLAS DE NOMBRE, EMAIL Y CONTRASEÑA para validar EN EL NAVEGADOR (registro, inicio de sesión,
+// recuperar y restablecer contraseña, "Mi cuenta"). Antes vivían dentro de auth-form.tsx; ahora las usan tres formularios,
 // así que van aquí: una sola definición de "contraseña válida".
 //
 // Es solo COMODIDAD (avisar al instante). La validación que PROTEGE está en el servidor (Better Auth),
@@ -7,6 +7,19 @@
 // del servidor: no prometemos algo que el servidor después rechace.
 
 export const MIN_PASSWORD = 10; // Igual que minPasswordLength en lib/auth.ts
+
+export const MIN_NAME = 2;
+export const MAX_NAME = 80; // Cabe de sobra un nombre y dos apellidos; evita "nombres" de 10.000 letras
+
+// NOMBRE (registro y "Mi cuenta"). Esta regla SÍ la aplica también el servidor: Better Auth no valida
+// el nombre, así que lib/auth.ts la llama en un hook antes de crear o actualizar un usuario.
+export function nameError(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return "Escribe tu nombre";
+  if (trimmed.length < MIN_NAME) return `Mínimo ${MIN_NAME} caracteres`;
+  if (trimmed.length > MAX_NAME) return `Máximo ${MAX_NAME} caracteres`;
+  return undefined;
+}
 
 export function emailError(email: string) {
   if (!email.trim()) return "Escribe tu email";

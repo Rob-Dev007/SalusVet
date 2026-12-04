@@ -112,6 +112,12 @@ export const icons = {
       <path d="M3 3v5h5M12 8v4l3 2" />
     </Icon>
   ),
+  user: (p: IconProps) => (
+    <Icon {...p}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20a8 8 0 0 1 16 0" />
+    </Icon>
+  ),
   stethoscope: (p: IconProps) => (
     <Icon {...p}>
       <path d="M5 3v5a5 5 0 0 0 10 0V3" />

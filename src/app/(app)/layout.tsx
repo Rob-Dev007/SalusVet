@@ -9,16 +9,21 @@ import { SIDEBAR_COOKIE } from "@/lib/sidebar-cookie";
 
 // Navegación por rol. Ocultar enlaces es COMODIDAD, no seguridad: cada página vuelve a verificar
 // el rol con requireRole(), y cada acción con el servicio.
+// "Mi cuenta" va al final en todos los roles: es lo que menos se usa y todos lo tienen.
+const accountItem: SidebarItem = { href: "/account", label: "Mi cuenta", icon: "user" };
+
 const navByRole: Record<Role, readonly SidebarItem[]> = {
   OWNER: [
     { href: "/pets", label: "Mascotas", icon: "paw" },
     { href: "/appointments", label: "Citas", icon: "calendar" },
+    accountItem,
   ],
   VET: [
     { href: "/agenda", label: "Panel", icon: "dashboard" },
     { href: "/red-flags", label: "Alertas", icon: "alert" },
+    accountItem,
   ],
-  ADMIN: [{ href: "/red-flags", label: "Alertas", icon: "alert" }],
+  ADMIN: [{ href: "/red-flags", label: "Alertas", icon: "alert" }, accountItem],
 };
 
 const roleLabels: Record<Role, string> = {

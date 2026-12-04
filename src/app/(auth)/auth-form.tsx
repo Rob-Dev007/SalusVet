@@ -5,7 +5,7 @@ import { type FocusEvent, type FormEvent, useState } from "react";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { PasswordInput } from "@/components/password-input";
 import { toast } from "@/components/toaster";
-import { emailError, MIN_PASSWORD, newPasswordErrors } from "@/domain/credentials";
+import { emailError, MIN_PASSWORD, nameError, newPasswordErrors } from "@/domain/credentials";
 import { authClient } from "@/lib/auth-client";
 import { homePathFor } from "@/lib/routes";
 
@@ -27,7 +27,8 @@ type Errors = Partial<Record<FieldName, string>>;
 // el registro, el inicio de sesión y restablecer contraseña.
 function validate(values: Record<FieldName, string>, isSignUp: boolean): Errors {
   const errors: Errors = {};
-  if (isSignUp && !values.name.trim()) errors.name = "Escribe tu nombre";
+  const badName = isSignUp ? nameError(values.name) : undefined; // Misma regla que aplica el servidor
+  if (badName) errors.name = badName;
   errors.email = emailError(values.email);
   if (isSignUp) {
     Object.assign(errors, newPasswordErrors(values.password, values.confirmPassword));
