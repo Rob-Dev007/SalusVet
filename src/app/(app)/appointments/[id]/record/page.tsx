@@ -120,8 +120,11 @@ function toFormValues(record: NonNullable<Awaited<ReturnType<typeof getRecordCon
     respiratoryRate: record.respiratoryRate?.toString(),
     anamnesis: record.anamnesis ?? undefined,
     physicalExam: record.physicalExam ?? undefined,
+    musculoskeletalSystem: record.musculoskeletalSystem ?? undefined,
+    nervousSystem: record.nervousSystem ?? undefined,
     internalNotes: record.internalNotes ?? undefined,
-    diagnosis: record.diagnosis,
+    presumptiveDiagnosis: record.presumptiveDiagnosis ?? undefined,
+    definitiveDiagnosis: record.definitiveDiagnosis ?? undefined,
     treatment: record.treatment ?? undefined,
     instructions: record.instructions ?? undefined,
     // Columna DATE guardada como medianoche UTC → "AAAA-MM-DD" (lo que entiende <input type="date">).

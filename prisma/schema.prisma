@@ -342,7 +342,7 @@ model RateLimitBucket {
 //
 // Quién ve qué (lo aplica el servicio, ver server/clinical-records):
 //   · Veterinarios: la ficha completa.
-//   · Dueño: solo diagnosis, treatment, instructions y nextCheckup. El examen y las notas internas
+//   · Dueño: solo los diagnósticos, treatment, instructions y nextCheckup. El examen y las notas internas
 //     NUNCA salen del servidor hacia el navegador del dueño.
 model ClinicalRecord {
   id String @id @default(cuid())
@@ -363,15 +363,26 @@ model ClinicalRecord {
   respiratoryRate Int? //                       Respiraciones por minuto
 
   // ---- Notas SOLO para veterinarios ----
-  anamnesis     String? @db.Text // Lo que cuenta el dueño, ampliado en consulta
-  physicalExam  String? @db.Text // Hallazgos del examen físico
-  internalNotes String? @db.Text // Observaciones internas (no las ve el dueño)
+  anamnesis             String? @db.Text // Lo que cuenta el dueño, ampliado en consulta
+  physicalExam          String? @db.Text // Hallazgos del examen físico
+  musculoskeletalSystem String? @db.Text // Sistema músculo-esquelético: marcha, articulaciones, dolor
+  nervousSystem         String? @db.Text // Sistema nervioso: estado mental, reflejos, postura
+  internalNotes         String? @db.Text // Observaciones internas (no las ve el dueño)
 
   // ---- Lo que VE el dueño ----
-  diagnosis    String    @db.Text // Obligatorio: una ficha sin diagnóstico no dice nada
-  treatment    String?   @db.Text // Medicamentos, dosis, procedimientos
-  instructions String?   @db.Text // Indicaciones para casa
-  nextCheckup  DateTime? @db.Date //  Próximo control sugerido (solo fecha)
+  // DIAGNÓSTICO en dos niveles, como se trabaja en clínica:
+  //   · Presuntivo: la hipótesis tras el examen ("probable gastroenteritis").
+  //   · Definitivo: el confirmado (por laboratorio, imagen o evolución). Muchas veces llega después.
+  // Ambos opcionales, pero la ficha necesita AL MENOS UNO (Zod + un CHECK en la migración).
+  //
+  // @map("diagnosis"): el definitivo usa la columna que antes se llamaba solo "diagnosis". Las
+  // fichas que ya existían conservan su diagnóstico (queda como definitivo) y la migración no
+  // renombra nada: la versión anterior de la app sigue funcionando mientras se publica la nueva.
+  presumptiveDiagnosis String?   @db.Text
+  definitiveDiagnosis  String?   @map("diagnosis") @db.Text
+  treatment            String?   @db.Text // Medicamentos, dosis, procedimientos
+  instructions         String?   @db.Text // Indicaciones para casa
+  nextCheckup          DateTime? @db.Date //  Próximo control sugerido (solo fecha)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt // Si difiere de createdAt, la UI muestra "editada"

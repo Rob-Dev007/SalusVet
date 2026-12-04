@@ -1,7 +1,7 @@
 // TESTS DE LAS REGLAS DE LA FICHA CLÍNICA: quién puede crearla, editarla o solo leerla.
 import { describe, expect, it } from "vitest";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
-import { recordAccess } from "./clinical-record";
+import { hasSomeDiagnosis, recordAccess } from "./clinical-record";
 
 const VET = "vet-asignado";
 const OTHER_VET = "otro-vet";
@@ -36,5 +36,22 @@ describe("recordAccess con ficha", () => {
 
   it("otro vet solo la lee: no cambia lo que firmó un colega", () => {
     expect(recordAccess(appointment("ATTENDED", VET), OTHER_VET)).toEqual({ mode: "read" });
+  });
+});
+
+describe("hasSomeDiagnosis", () => {
+  it("basta con uno de los dos", () => {
+    expect(hasSomeDiagnosis("Probable gastroenteritis", undefined)).toBe(true);
+    expect(hasSomeDiagnosis(undefined, "Parvovirosis (test positivo)")).toBe(true);
+    expect(hasSomeDiagnosis("Probable gastroenteritis", "Parvovirosis")).toBe(true);
+  });
+
+  it.each([
+    [undefined, undefined],
+    ["", ""],
+    ["   ", undefined], // Solo espacios no cuenta como diagnóstico
+    [null, 42], //       Lo que no es texto, tampoco
+  ])("sin diagnóstico: (%j, %j) → false", (presumptive, definitive) => {
+    expect(hasSomeDiagnosis(presumptive, definitive)).toBe(false);
   });
 });
