@@ -11,7 +11,8 @@ import { requireRole } from "@/server/auth/session";
 import { statusAccentClass, statusBadgeClass, statusLabels, urgencyBadgeClass, urgencyLabels } from "../appointments/labels";
 import { StatusButtons } from "../appointments/status-buttons";
 import { availableTransitionsAt } from "@/domain/appointment-transitions";
-import { speciesLabels } from "../pets/labels";
+import { DateTile } from "@/components/date-tile";
+import { speciesEmoji, speciesLabels } from "../pets/labels";
 import { CountUp, Countdown, LiveClock } from "@/components/live";
 
 export const metadata: Metadata = { title: "Panel · SalusVet" };
@@ -94,17 +95,19 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/agenda">[
               <Link
                 href={`/agenda?vista=${card.view}#agenda`}
                 aria-current={view === card.view ? "page" : undefined}
-                className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-background p-4 shadow-sm hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/10 aria-[current=page]:border-primary aria-[current=page]:ring-1 aria-[current=page]:ring-primary sm:p-5"
+                className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/10 aria-[current=page]:border-primary aria-[current=page]:ring-1 aria-[current=page]:ring-primary p-3.5 sm:p-5"
               >
                 {/* Brillo decorativo que aparece al pasar el mouse. */}
                 <span
                   aria-hidden
                   className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-primary/10 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
                 />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-muted">{card.label}</span>
-                  <span className={`flex size-9 items-center justify-center rounded-xl ${card.tone}`}>
-                    <Icon className="size-[18px]" />
+                {/* En móvil la tarjeta mide ~160 px: título compacto e ícono más chico, para que
+                    "Próximos 7 días" no empuje el número. */}
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[13px] leading-snug font-medium text-muted sm:text-sm">{card.label}</span>
+                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-9 ${card.tone}`}>
+                    <Icon className="size-4 sm:size-[18px]" />
                   </span>
                 </div>
                 <span
@@ -142,15 +145,17 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/agenda">[
       <section id="agenda" aria-label="Agenda" className="scroll-mt-20 rounded-2xl border border-border bg-background shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
           <h2 className="text-base font-semibold">Agenda</h2>
-          {/* Control segmentado. <nav> + aria-current: el lector de pantalla anuncia "página actual". */}
-          <nav aria-label="Vistas del panel" className="max-w-full overflow-x-auto">
-            <ul className="flex gap-1 rounded-xl bg-surface p-1 ring-1 ring-border">
+          {/* Control segmentado. <nav> + aria-current: el lector de pantalla anuncia "página actual".
+              En móvil, cuadrícula 2×2 a todo el ancho: en fila no cabían ("Historial" se cortaba por
+              debajo de ~420 px y había que deslizar). Desde sm, en fila. */}
+          <nav aria-label="Vistas del panel" className="w-full sm:w-auto">
+            <ul className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 ring-1 ring-border sm:flex">
               {(Object.keys(DASHBOARD_VIEWS) as DashboardView[]).map((key) => (
                 <li key={key}>
                   <Link
                     href={`/agenda?vista=${key}#agenda`}
                     aria-current={view === key ? "page" : undefined}
-                    className="block rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-brand aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border"
+                    className="block rounded-lg px-3 py-1.5 text-center text-sm font-medium whitespace-nowrap text-muted hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-brand aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border"
                   >
                     {DASHBOARD_VIEWS[key].label}
                   </Link>
@@ -413,29 +418,41 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
   const pre = appointment.preConsultation;
   return (
     // Franja de color a la izquierda según el estado: se reconoce de un vistazo.
-    // DOS PISOS, igual que la tarjeta del dueño: arriba la hora y quién; abajo el detalle, que en
-    // móvil usa TODO el ancho (antes quedaba una columna vacía debajo de la hora). Desde sm se
-    // alinea con el nombre (pl-20 = ancho de la hora + separación).
+    // DOS PISOS, igual que la tarjeta del dueño: arriba SOLO la mascota y, enfrente, la hoja con el
+    // día y la hora; abajo el estado, el dueño y el detalle (todo el ancho en móvil). Desde sm, el
+    // dueño y el estado suben al encabezado y el detalle se alinea con el nombre.
     <li
       className={`rounded-xl border border-l-4 border-border bg-background p-4 transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${statusAccentClass[appointment.status]}`}
     >
-      <div className="flex items-start gap-4">
-        {/* Hora grande, a la izquierda: en una agenda es lo primero que se busca. */}
-        <p className="w-16 shrink-0 font-display text-2xl leading-tight tabular-nums">{formatClinicTime(appointment.scheduledAt)}</p>
+      <div className="flex items-center gap-3 sm:items-start sm:gap-4">
+        <DateTile date={appointment.scheduledAt} footer="time" />
 
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-semibold">
-              {appointment.pet.name} <span className="font-normal text-muted">· {speciesLabels[appointment.pet.species]}</span>
+            <p className="truncate text-base font-semibold">
+              <span aria-hidden className="mr-1.5">{speciesEmoji[appointment.pet.species]}</span>
+              {appointment.pet.name}
             </p>
-            {/* Sin truncate: un nombre largo ("Lenin Fabricio Gómez Jiménez") salta de línea en vez de cortarse. */}
-            <p className="text-sm text-muted">Dueño: {appointment.pet.owner.name}</p>
+            <p className="truncate text-sm text-muted">
+              {speciesLabels[appointment.pet.species]}
+              {appointment.pet.breed && ` · ${appointment.pet.breed}`}
+            </p>
+            <p className="mt-0.5 hidden text-sm text-muted sm:block">Dueño: {appointment.pet.owner.name}</p>
           </div>
-          <span className={`${badgeClass} ${statusBadgeClass[appointment.status]}`}>{statusLabels[appointment.status]}</span>
+          {/* El contenedor se oculta, no la píldora: badgeClass trae inline-flex, que chocaría con
+              "hidden" (en Tailwind gana la clase que va después en el CSS, no la última escrita). */}
+          <span className="hidden shrink-0 sm:block">
+            <span className={`${badgeClass} ${statusBadgeClass[appointment.status]}`}>{statusLabels[appointment.status]}</span>
+          </span>
         </div>
       </div>
 
       <div className="mt-4 sm:pl-20">
+        {/* Solo móvil: estado y dueño, que en pantallas anchas van en el encabezado. */}
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:hidden">
+          <span className={`${badgeClass} ${statusBadgeClass[appointment.status]}`}>{statusLabels[appointment.status]}</span>
+          <span className="text-sm text-muted">Dueño: {appointment.pet.owner.name}</span>
+        </div>
         <p className="text-sm leading-relaxed">
           <span className="text-muted">Motivo: </span>
           {appointment.reason}

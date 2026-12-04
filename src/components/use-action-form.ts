@@ -57,7 +57,12 @@ export function useActionForm<TData>(
   // Se conecta al <form onChange>: los eventos de los campos "burbujean" hasta el formulario, así
   // UN solo manejador sirve para todos (no hace falta un onChange en cada input).
   function onChange(event: FormEvent<HTMLFormElement>) {
-    const name = (event.target as HTMLInputElement).name;
+    markEdited((event.target as HTMLInputElement).name);
+  }
+
+  // Para controles propios que NO emiten eventos nativos (el selector de fecha guarda su valor en
+  // un <input type="hidden">, y React no dispara onChange por cambios en campos ocultos).
+  function markEdited(name: string) {
     if (name && !edited.has(name)) setEdited(new Set(edited).add(name));
   }
 
@@ -67,6 +72,7 @@ export function useActionForm<TData>(
     formRef,
     formKey,
     onChange,
+    markEdited,
     // Lo que el usuario envió, para devolverlo a los campos si hubo error.
     values: state.status === "error" ? state.values : undefined,
     // errorsFor("scheduledAt", ["date", "time"]): el error de un dato que se arma con VARIOS inputs
