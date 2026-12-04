@@ -5,12 +5,13 @@ import { icons } from "@/components/icons";
 import { Countdown } from "@/components/live";
 import { FormDisclosure, PageHeader } from "@/components/page-header";
 import { availableTransitionsAt } from "@/domain/appointment-transitions";
-import { CLINIC_TIME_ZONE, formatClinicDay, formatClinicTime, hasStarted } from "@/lib/clinic-time";
+import { formatClinicDay, formatClinicTime, hasStarted } from "@/lib/clinic-time";
 import { badgeClass, buttonClass, chipClass, chipListClass } from "@/lib/ui";
 import { listAppointmentsForOwner, listVets } from "@/server/appointments/appointment.service";
 import { requireRole } from "@/server/auth/session";
 import { listPetsByOwner } from "@/server/pets/pet.service";
-import { speciesEmoji } from "../pets/labels";
+import { DateTile } from "@/components/date-tile";
+import { speciesEmoji, speciesLabels } from "../pets/labels";
 import { BookAppointmentForm } from "./book-appointment-form";
 import { statusAccentClass, statusBadgeClass, statusDescriptions, statusLabels } from "./labels";
 import { StatusButtons } from "./status-buttons";
@@ -161,9 +162,6 @@ function AppointmentSection({ title, items, now, empty }: { title: string; items
   );
 }
 
-const tileWeekday = new Intl.DateTimeFormat("es", { timeZone: CLINIC_TIME_ZONE, weekday: "short" });
-const tileDay = new Intl.DateTimeFormat("es", { timeZone: CLINIC_TIME_ZONE, day: "numeric" });
-const tileMonth = new Intl.DateTimeFormat("es", { timeZone: CLINIC_TIME_ZONE, month: "short" });
 
 function AppointmentCard({ appointment, now }: { appointment: Appointment; now: Date }) {
   const started = hasStarted(appointment.scheduledAt, now);
@@ -173,47 +171,54 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
   const symptoms = appointment.preConsultation?.symptoms ?? [];
   const canPreConsult = (appointment.status === "PENDING" || appointment.status === "CONFIRMED") && !started;
   const transitions = availableTransitionsAt(appointment.status, "OWNER", appointment.scheduledAt, now);
+  const badge = `${badgeClass} ${expired ? statusBadgeClass.CANCELLED : statusBadgeClass[appointment.status]}`;
+  const badgeText = expired ? "Vencida" : statusLabels[appointment.status];
+  const when = (
+    <>
+      <span className="sr-only first-letter:uppercase">{formatClinicDay(appointment.scheduledAt)}, </span>
+      {formatClinicTime(appointment.scheduledAt)} · {appointment.vet?.name ?? "Veterinario por asignar"}
+    </>
+  );
 
   return (
-    // DOS PISOS: arriba, la hoja de calendario y quién/cuándo; abajo, el detalle. En móvil el detalle
-    // usa TODO el ancho (antes quedaba encajonado a la derecha de la fecha, con una columna vacía
-    // debajo de ella). Desde sm se alinea con el texto del encabezado (pl-20 = fecha + separación).
+    // DOS PISOS.
+    //   · Arriba, SOLO la mascota (nombre, especie y raza) y, enfrente, la hoja de calendario.
+    //   · Abajo, todo lo demás: estado, hora, veterinario, motivo, síntomas y acciones. En móvil usa
+    //     todo el ancho; desde sm, la hora y el estado suben al encabezado (hay espacio) y el detalle
+    //     se alinea con el nombre (pl-20 = ancho de la hoja + separación).
     <li
       className={`rounded-2xl border border-l-4 border-border bg-background p-4 shadow-sm transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${
         expired ? "border-l-border" : statusAccentClass[appointment.status]
       }`}
     >
-      <div className="flex items-start gap-4">
-        {/* Hoja de calendario: el día se reconoce antes de leer nada. */}
-        <div
-          aria-hidden
-          className={`flex w-16 shrink-0 flex-col items-center overflow-hidden rounded-xl text-center ring-1 ring-border ${started ? "opacity-70" : ""}`}
-        >
-          <span className="w-full bg-primary py-0.5 text-[11px] font-semibold tracking-wide text-primary-foreground uppercase dark:bg-accent dark:text-accent-foreground">
-            {tileMonth.format(appointment.scheduledAt).replace(".", "")}
-          </span>
-          <span className="pt-1 font-display text-2xl leading-none">{tileDay.format(appointment.scheduledAt)}</span>
-          <span className="pb-1.5 text-[11px] text-muted capitalize">{tileWeekday.format(appointment.scheduledAt).replace(".", "")}</span>
-        </div>
+      <div className="flex items-center gap-3 sm:items-start sm:gap-4">
+        <DateTile date={appointment.scheduledAt} dim={started} />
 
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate font-semibold">
+            <h3 className="truncate text-base font-semibold">
               <span aria-hidden className="mr-1.5">{speciesEmoji[appointment.pet.species]}</span>
               {appointment.pet.name}
             </h3>
-            <p className="text-sm text-muted">
-              <span className="sr-only first-letter:uppercase">{formatClinicDay(appointment.scheduledAt)}, </span>
-              {formatClinicTime(appointment.scheduledAt)} · {appointment.vet?.name ?? "Veterinario por asignar"}
+            <p className="truncate text-sm text-muted">
+              {speciesLabels[appointment.pet.species]}
+              {appointment.pet.breed && ` · ${appointment.pet.breed}`}
             </p>
+            <p className="mt-0.5 hidden text-sm text-muted sm:block">{when}</p>
           </div>
-          <span className={`${badgeClass} ${expired ? statusBadgeClass.CANCELLED : statusBadgeClass[appointment.status]}`}>
-            {expired ? "Vencida" : statusLabels[appointment.status]}
+          {/* Se oculta el contenedor, no la píldora (su inline-flex chocaría con "hidden"). */}
+          <span className="hidden shrink-0 sm:block">
+            <span className={badge}>{badgeText}</span>
           </span>
         </div>
       </div>
 
       <div className="mt-4 sm:pl-20">
+        {/* Solo móvil: estado y hora, que en pantallas anchas van en el encabezado. */}
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:hidden">
+          <span className={badge}>{badgeText}</span>
+          <span className="text-sm text-muted">{when}</span>
+        </div>
         <p className="text-sm leading-relaxed">
           <span className="text-muted">Motivo: </span>
           {appointment.reason}
