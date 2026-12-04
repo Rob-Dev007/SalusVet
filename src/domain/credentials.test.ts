@@ -1,6 +1,6 @@
 // TESTS DE LAS REGLAS DE EMAIL Y CONTRASEÑA que usan los formularios de acceso.
 import { describe, expect, it } from "vitest";
-import { emailError, MIN_PASSWORD, newPasswordErrors } from "./credentials";
+import { emailError, MAX_NAME, MIN_PASSWORD, nameError, newPasswordErrors } from "./credentials";
 
 describe("emailError", () => {
   it.each(["ana@correo.com", "  ana@correo.ec  "])("acepta «%s»", (email) => {
@@ -31,5 +31,20 @@ describe("newPasswordErrors", () => {
   it("detecta la confirmación distinta o vacía", () => {
     expect(newPasswordErrors(ok, `${ok}x`).confirmPassword).toBe("Las contraseñas no coinciden");
     expect(newPasswordErrors(ok, "").confirmPassword).toBe("Repite la contraseña");
+  });
+});
+
+describe("nameError", () => {
+  it.each(["Ana", "  Ana Torres  ", "Dra. Laura Méndez", "a".repeat(MAX_NAME)])("acepta «%s»", (name) => {
+    expect(nameError(name)).toBeUndefined();
+  });
+
+  it.each([
+    ["", "Escribe tu nombre"],
+    ["   ", "Escribe tu nombre"], // Solo espacios es lo mismo que vacío
+    ["A", "Mínimo 2 caracteres"],
+    ["a".repeat(MAX_NAME + 1), `Máximo ${MAX_NAME} caracteres`],
+  ])("rechaza «%s»", (name, message) => {
+    expect(nameError(name)).toBe(message);
   });
 });
