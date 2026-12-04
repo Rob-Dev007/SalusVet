@@ -94,6 +94,9 @@ export const auth = betterAuth({
       // El navegador pregunta por la sesión en cada navegación: limitarla no protege nada y
       // sumaría una escritura en la BD a cada página. (Leer la sesión no revela ni cambia datos.)
       "/get-session": false,
+      // Cambiar la contraseña pide la ACTUAL: sin un límite propio, alguien con la sesión abierta en
+      // un equipo ajeno podría probar contraseñas a 100 por cada 10 s (la regla general).
+      "/change-password": { window: 60, max: 5 },
     },
   },
 

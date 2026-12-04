@@ -43,3 +43,13 @@ export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
   if (!roles.includes(user.role)) redirect(homePathFor(user.role));
   return user;
 }
+
+// Para la página "Mi cuenta": además de lo de CurrentUser, el email (es el usuario para entrar).
+// Va aparte para no sumar el email a CurrentUser, que viaja a muchos servicios que no lo necesitan.
+export async function requireAccount() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+
+  const { id, name, email, role } = session.user;
+  return { id, name, email, role };
+}
