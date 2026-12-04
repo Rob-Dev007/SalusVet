@@ -237,6 +237,7 @@ function UserCard({ user, collapsed }: { user: SidebarUser; collapsed: boolean }
     await authClient.signOut();
     // Navegación COMPLETA (no router.push): descarta la caché del router, que tiene páginas de esta
     // sesión. Si otra persona entra después en el mismo navegador, no ve nada de la anterior.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a propósito: ver arriba
     window.location.assign("/sign-in");
   }
 
