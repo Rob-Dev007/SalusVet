@@ -5,6 +5,7 @@ import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/compone
 import { useActionForm } from "@/components/use-action-form";
 import { idleState } from "@/lib/action-state";
 import { type SaveRecordState, saveClinicalRecordAction } from "./actions";
+import { badgeClass } from "@/lib/ui";
 
 const initialState: SaveRecordState = idleState;
 
@@ -128,7 +129,7 @@ function Section({
       <legend className="flex items-center gap-2 px-2">
         <span className="font-display text-xl">{title}</span>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+          className={`${badgeClass} ${
             audience === "owner" ? "bg-accent text-accent-foreground" : "bg-surface text-muted ring-1 ring-border"
           }`}
         >

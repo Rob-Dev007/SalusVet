@@ -10,6 +10,7 @@ import { speciesLabels } from "../../../pets/labels";
 import { RecordCard } from "../../../pets/[id]/record-card";
 import { urgencyBadgeClass, urgencyLabels } from "../../labels";
 import { RecordForm, type RecordFormValues } from "./record-form";
+import { badgeClass } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Ficha clínica · SalusVet" };
 
@@ -66,7 +67,7 @@ async function RecordContent({ params }: { params: Promise<{ id: string }> }) {
         {appointment.preConsultation && (
           <p className="mt-2 text-sm">
             <span className="text-muted">Pre-consulta: </span>
-            <span className={`mr-1 rounded-full px-2 py-0.5 text-xs font-medium ${urgencyBadgeClass[appointment.preConsultation.urgency]}`}>
+            <span className={`mr-1 ${badgeClass} ${urgencyBadgeClass[appointment.preConsultation.urgency]}`}>
               {urgencyLabels[appointment.preConsultation.urgency]}
             </span>
             {appointment.preConsultation.chiefComplaint}

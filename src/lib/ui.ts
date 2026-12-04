@@ -43,3 +43,15 @@ const variants: Record<Variant, string> = {
 export function buttonClass(variant: Variant = "primary", size: Size = "md") {
   return `${base} ${sizes[size]} ${variants[variant]}`;
 }
+
+// ---- PÍLDORAS ----
+// Antes cada pantalla escribía las suyas (px-2 py-0.5, gap-1...): quedaban apretadas y costaba
+// leerlas. Dos tipos, definidos UNA vez:
+//   · badgeClass: ESTADO o NIVEL ("Confirmada", "Urgencia: Alta"). El color lo pone quien la usa.
+//   · chipClass:  ETIQUETAS sueltas (síntomas). Letra un poco más grande: son texto que se LEE.
+//     chipListClass: la lista que las contiene, con aire entre una y otra.
+export const badgeClass = "inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs leading-4 font-medium whitespace-nowrap";
+// rounded-2xl y no rounded-full: en una línea se ve igual de redonda (mide 32 px de alto), y si un
+// síntoma largo salta a dos líneas ("orina: hace fuerza pero no le sale…") no queda un óvalo raro.
+export const chipClass = "rounded-2xl px-3 py-1.5 text-[13px] leading-5 ring-1 ring-border";
+export const chipListClass = "flex flex-wrap gap-2.5";

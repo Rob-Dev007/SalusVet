@@ -9,6 +9,7 @@ import { getPreConsultationView } from "@/server/pre-consultation/pre-consultati
 import { urgencyBadgeClass, urgencyLabels } from "../../labels";
 import { PreConsultationChat } from "./pre-consultation-chat";
 import { QuestionnaireForm } from "./questionnaire-form";
+import { badgeClass } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Pre-consulta · SalusVet" };
 
@@ -54,7 +55,7 @@ async function PreConsultationContent({ params }: { params: Promise<{ id: string
         <section className="mt-6 rounded-xl border border-border p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-medium">Enviado al veterinario ✓</h2>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${urgencyBadgeClass[pre.urgency]}`}>
+            <span className={`${badgeClass} ${urgencyBadgeClass[pre.urgency]}`}>
               {urgencyLabels[pre.urgency]}
             </span>
           </div>
