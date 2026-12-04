@@ -11,7 +11,7 @@
 //   · <Toaster /> se SUSCRIBE al store con useSyncExternalStore: el mismo patrón que theme-toggle.tsx
 //     (allí el estado externo era localStorage; aquí es una lista en memoria).
 // Es la misma idea de librerías como sonner o react-hot-toast, en ~100 líneas que puedes leer enteras.
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 type ToastTone = "success" | "error";
 type Toast = { id: number; tone: ToastTone; title: string; description?: string };
@@ -42,10 +42,37 @@ function show(tone: ToastTone, title: string, description?: string) {
   setTimeout(() => dismiss(id), DURATION_MS);
 }
 
+// AVISO PARA DESPUÉS DE RECARGAR. La lista vive en memoria: una navegación COMPLETA (la que se
+// hace al iniciar o cerrar sesión) la borra. toast.afterReload() lo guarda en sessionStorage y el
+// <Toaster> de la página nueva lo muestra al montarse. sessionStorage y no localStorage: muere con
+// la pestaña, así un aviso viejo nunca aparece días después.
+const FLASH_KEY = "salusvet-flash";
+
+function saveFlash(tone: ToastTone, title: string, description?: string) {
+  try {
+    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ tone, title, description }));
+  } catch {
+    // Almacenamiento bloqueado (modo privado estricto): el aviso se pierde, la navegación no.
+  }
+}
+
+function takeFlash() {
+  try {
+    const raw = sessionStorage.getItem(FLASH_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(FLASH_KEY); // Se muestra UNA vez
+    const flash = JSON.parse(raw) as Partial<Toast>;
+    if (typeof flash.title === "string") show(flash.tone === "error" ? "error" : "success", flash.title, flash.description);
+  } catch {
+    // JSON dañado o almacenamiento bloqueado: no hay aviso que mostrar.
+  }
+}
+
 // API pública: toast.success("Cita solicitada", "Te avisaremos cuando la confirmen").
 export const toast = {
   success: (title: string, description?: string) => show("success", title, description),
   error: (title: string, description?: string) => show("error", title, description),
+  afterReload: (title: string, description?: string) => saveFlash("success", title, description),
 };
 
 function subscribe(notify: () => void) {
@@ -59,6 +86,8 @@ const getServerSnapshot = () => emptyList; // En el servidor nunca hay toasts
 // ---- COMPONENTE: se monta UNA vez, en el layout raíz ------------------------------------------
 export function Toaster() {
   const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // Al cargar la página: ¿quedó un aviso pendiente de la página anterior? (ver afterReload)
+  useEffect(takeFlash, []);
 
   return (
     // Región "viva" SIEMPRE presente en el HTML (aunque vacía). Los lectores de pantalla solo
