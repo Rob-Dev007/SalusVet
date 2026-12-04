@@ -425,7 +425,11 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
       className={`rounded-xl border border-l-4 border-border bg-background p-4 transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${statusAccentClass[appointment.status]}`}
     >
       <div className="flex items-center gap-3 sm:items-start sm:gap-4">
-        <DateTile date={appointment.scheduledAt} footer="time" />
+        {/* En móvil la hoja va a la DERECHA (order-last) y la mascota a la izquierda; desde sm,
+            a la izquierda (order-first). Solo cambia el orden visual: el HTML es el mismo. */}
+        <div className="order-last sm:order-first">
+          <DateTile date={appointment.scheduledAt} footer="time" />
+        </div>
 
         <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
           <div className="min-w-0">
