@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FocusEvent, type FormEvent, useState } from "react";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
+import { PasswordInput } from "@/components/password-input";
 import { toast } from "@/components/toaster";
 import { emailError, MIN_PASSWORD, newPasswordErrors } from "@/domain/credentials";
 import { authClient } from "@/lib/auth-client";
@@ -151,8 +152,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         errors={visible("password")}
         hint={isSignUp ? `Mínimo ${MIN_PASSWORD} caracteres` : undefined}
       >
-        <input
-          type="password"
+        <PasswordInput
           // Ayuda a los gestores de contraseñas a guardar o autocompletar correctamente
           autoComplete={isSignUp ? "new-password" : "current-password"}
           // El placeholder NO reemplaza a la etiqueta (desaparece al escribir): solo da una pista.
@@ -171,7 +171,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 
       {isSignUp && (
         <Field label="Confirmar contraseña" htmlFor="confirmPassword" errors={visible("confirmPassword")}>
-          <input type="password" autoComplete="new-password" placeholder="Repite la contraseña" {...control("confirmPassword")} />
+          <PasswordInput autoComplete="new-password" placeholder="Repite la contraseña" {...control("confirmPassword")} />
         </Field>
       )}
 

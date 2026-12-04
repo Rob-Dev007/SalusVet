@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
+import { PasswordInput } from "@/components/password-input";
 import { toast } from "@/components/toaster";
 import { MIN_PASSWORD, newPasswordErrors } from "@/domain/credentials";
 import { authClient } from "@/lib/auth-client";
@@ -57,7 +58,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const control = (name: keyof Errors) => ({
     id: name,
     name,
-    type: "password",
     autoComplete: "new-password",
     className: inputClass(!!errors[name]),
     onChange: () => errors[name] && setErrors({ ...errors, [name]: undefined }),
@@ -68,10 +68,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       <FormAlert message={serverError} />
       <Field label="Contraseña nueva" htmlFor="password" errors={errors.password ? [errors.password] : undefined} hint={`Mínimo ${MIN_PASSWORD} caracteres`}>
-        <input placeholder={`Mínimo ${MIN_PASSWORD} caracteres`} {...control("password")} />
+        <PasswordInput placeholder={`Mínimo ${MIN_PASSWORD} caracteres`} {...control("password")} />
       </Field>
       <Field label="Confirmar contraseña" htmlFor="confirmPassword" errors={errors.confirmPassword ? [errors.confirmPassword] : undefined}>
-        <input placeholder="Repite la contraseña" {...control("confirmPassword")} />
+        <PasswordInput placeholder="Repite la contraseña" {...control("confirmPassword")} />
       </Field>
       <SubmitButton pending={pending} pendingLabel="Guardando…" className="mt-2 w-full">
         Guardar contraseña
