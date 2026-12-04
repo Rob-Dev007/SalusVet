@@ -4,6 +4,8 @@ import { formatClinicDateTime } from "@/lib/clinic-time";
 import { requireRole } from "@/server/auth/session";
 import { BASE_RED_FLAG_LABELS } from "@/domain/triage";
 import { listRedFlagsForManagement } from "@/server/red-flags/red-flag.service";
+import { FormDisclosure, PageHeader } from "@/components/page-header";
+import { badgeClass, chipClass, chipListClass } from "@/lib/ui";
 import {
   AddRedFlagForm,
   ApproveDeactivationButton,
@@ -16,14 +18,13 @@ export const metadata: Metadata = { title: "Alertas de triaje · SalusVet" };
 
 export default function RedFlagsPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="font-display text-3xl text-brand">Alertas de triaje</h1>
-      <p className="mt-1 text-sm text-muted">
-        Si el dueño escribe una de estas señales en la pre-consulta, el sistema la marca como emergencia y le pide
-        acudir de inmediato, sin importar el resto de sus respuestas.
-      </p>
-
-      <Suspense fallback={<p className="mt-6 text-sm text-muted">Cargando…</p>}>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+      <PageHeader
+        eyebrow="Triaje"
+        title="Alertas de triaje"
+        description="Si el dueño escribe una de estas señales en la pre-consulta, el sistema la marca como emergencia y le pide acudir de inmediato, sin importar el resto de sus respuestas."
+      />
+      <Suspense fallback={<div aria-hidden className="h-40 animate-pulse rounded-2xl bg-surface" />}>
         <RedFlagsContent />
       </Suspense>
     </main>
@@ -36,34 +37,36 @@ async function RedFlagsContent() {
 
   return (
     <>
-      <section className="mt-6 rounded-xl border border-border p-5">
-        <h2 className="mb-4 text-lg font-medium">Añadir una alerta de la clínica</h2>
-        <AddRedFlagForm />
-      </section>
+      <div className="rise-in" style={{ animationDelay: "80ms" }}>
+        <FormDisclosure title="Añadir una alerta de la clínica" hint="Una palabra o frase y lo que indica" open={clinicFlags.length === 0}>
+          <AddRedFlagForm />
+        </FormDisclosure>
+      </div>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Alertas de la clínica</h2>
+      <section aria-labelledby="clinic-flags" className="flex flex-col gap-3">
+        <SectionTitle id="clinic-flags" title="Alertas de la clínica" count={clinicFlags.length} />
         {clinicFlags.length === 0 ? (
-          <p className="text-sm text-muted">Todavía no añadieron alertas propias.</p>
+          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">Todavía no añadieron alertas propias.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
             {clinicFlags.map((flag) => {
               const pending = flag.active && flag.deactivationRequestedAt !== null;
               const mine = flag.deactivationRequestedById === user.id;
               return (
-                <li key={flag.id} className={`flex flex-col gap-2 px-4 py-3 ${flag.active ? "" : "opacity-60"}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                <li key={flag.id} className={`flex flex-col gap-3 p-4 sm:p-5 ${flag.active ? "" : "opacity-60"}`}>
+                  {/* En móvil, las acciones bajan debajo del texto; desde sm van a la derecha. */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <p className="font-medium">
+                      <p className="font-medium break-words">
                         “{flag.phrase}” <span className="font-normal text-muted">→ {flag.label}</span>
                         {flag.locked && (
-                          <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                          <span className={`ml-2 ${badgeClass} bg-accent text-accent-foreground`}>
                             🔒 Protegida
                           </span>
                         )}
                       </p>
                       {/* Auditoría visible: quién la añadió, quién la protegió y quién pidió y aprobó la baja. */}
-                      <p className="text-xs text-muted">
+                      <p className="mt-1 text-xs leading-relaxed text-muted">
                         Añadida por {who(flag.createdBy)} · {formatClinicDateTime(flag.createdAt)}
                         {flag.locked && flag.lockedAt && ` · Protegida por ${who(flag.lockedBy)} · ${formatClinicDateTime(flag.lockedAt)}`}
                       </p>
@@ -94,7 +97,7 @@ async function RedFlagsContent() {
                   </div>
 
                   {pending && flag.deactivationRequestedAt && (
-                    <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
+                    <p className="rounded-xl bg-accent px-4 py-3 text-xs leading-relaxed text-accent-foreground">
                       <span className="font-medium">Baja pendiente</span> · pedida por {who(flag.deactivationRequestedBy)} ·{" "}
                       {formatClinicDateTime(flag.deactivationRequestedAt)}: «{flag.deactivationReason}».{" "}
                       {mine
@@ -109,20 +112,35 @@ async function RedFlagsContent() {
         )}
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-1 text-lg font-medium">Lista base 🔒</h2>
-        <p className="mb-3 text-sm text-muted">
-          Siempre activa. Se cambia solo desde el código, con revisión y pruebas, para que nadie la desactive por error.
-        </p>
-        <ul className="flex flex-wrap gap-2">
-          {BASE_RED_FLAG_LABELS.map((label) => (
-            <li key={label} className="rounded-full bg-surface px-3 py-1 text-xs ring-1 ring-border">
-              {label}
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="base-flags" className="flex flex-col gap-3">
+        <SectionTitle id="base-flags" title="Lista base 🔒" count={BASE_RED_FLAG_LABELS.length} />
+        <div className="rounded-2xl border border-border bg-background p-4 shadow-sm sm:p-5">
+          <p className="text-sm leading-relaxed text-muted">
+            Siempre activa. Se cambia solo desde el código, con revisión y pruebas, para que nadie la desactive por error.
+          </p>
+          <ul className={`mt-4 ${chipListClass}`}>
+            {BASE_RED_FLAG_LABELS.map((label) => (
+              <li key={label} className={`${chipClass} bg-surface`}>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </>
+  );
+}
+
+// Título de sección con su contador: el mismo de Mis citas y Mis mascotas.
+function SectionTitle({ id, title, count }: { id: string; title: string; count: number }) {
+  return (
+    <div className="flex items-center gap-3">
+      <h2 id={id} className="text-base font-semibold">
+        {title}
+      </h2>
+      <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium ring-1 ring-border">{count}</span>
+      <span aria-hidden className="h-px flex-1 bg-border" />
+    </div>
   );
 }
 

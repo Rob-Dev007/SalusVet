@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type FocusEvent, type FormEvent, useState } from "react";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { toast } from "@/components/toaster";
@@ -46,7 +45,6 @@ function readValues(form: HTMLFormElement): Record<FieldName, string> {
 }
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
-  const router = useRouter();
   const isSignUp = mode === "sign-up";
   const [errors, setErrors] = useState<Errors>({});
   // Campos que el usuario ya visitó y abandonó. Solo esos muestran error: marcar en rojo un campo
@@ -111,11 +109,15 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     // Éxito. pending se queda en TRUE a propósito: entre este momento y la carga de la página
     // siguiente pasan unos instantes, y si el botón volviera a habilitarse, un segundo clic
     // enviaría todo otra vez. La página nueva desmonta este formulario y el spinner se va solo.
-    if (isSignUp) toast.success(`¡Bienvenido a SalusVet, ${data.user.name.split(" ")[0]}!`, "Ya puedes registrar a tu mascota.");
+    if (isSignUp) toast.afterReload(`¡Bienvenido a SalusVet, ${data.user.name.split(" ")[0]}!`, "Ya puedes registrar a tu mascota.");
 
+    // NAVEGACIÓN COMPLETA, no router.push(). El router de Next guarda en el navegador las rutas que
+    // fue precargando, y algunas se precargaron SIN sesión (los botones "Agendar cita" de la portada
+    // apuntan a /appointments): para ellas guardó "redirige al login". Con router.push esa caché
+    // sobrevive y, al hacer clic en "Citas", el usuario volvía al login aunque ya hubiera entrado.
+    // Cambiar de identidad = empezar de cero: la página se carga entera y la caché se descarta.
     // Elegir a dónde ir según el rol es solo COMODIDAD: cada página vuelve a verificarlo.
-    router.push(homePathFor(data.user.role));
-    router.refresh(); // Re-renderiza los Server Components, que ahora ven la sesión
+    window.location.assign(homePathFor(data.user.role));
   }
 
   // Error visible de un campo: solo si ya fue tocado.

@@ -6,7 +6,7 @@ import { Countdown } from "@/components/live";
 import { FormDisclosure, PageHeader } from "@/components/page-header";
 import { availableTransitionsAt } from "@/domain/appointment-transitions";
 import { CLINIC_TIME_ZONE, formatClinicDay, formatClinicTime, hasStarted } from "@/lib/clinic-time";
-import { buttonClass } from "@/lib/ui";
+import { badgeClass, buttonClass, chipClass, chipListClass } from "@/lib/ui";
 import { listAppointmentsForOwner, listVets } from "@/server/appointments/appointment.service";
 import { requireRole } from "@/server/auth/session";
 import { listPetsByOwner } from "@/server/pets/pet.service";
@@ -123,8 +123,8 @@ function NextAppointment({ appointment, now }: { appointment: Appointment; now: 
         </div>
       </div>
 
-      <div className="relative mt-5 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{statusLabels[appointment.status]}</span>
+      <div className="relative mt-5 flex flex-wrap items-center gap-x-3 gap-y-3">
+        <span className={`${badgeClass} bg-white/15`}>{statusLabels[appointment.status]}</span>
         <span className="text-sm text-white/75">{statusDescriptions[appointment.status]}</span>
         {!appointment.preConsultation && (
           <Link
@@ -175,25 +175,28 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
   const transitions = availableTransitionsAt(appointment.status, "OWNER", appointment.scheduledAt, now);
 
   return (
+    // DOS PISOS: arriba, la hoja de calendario y quién/cuándo; abajo, el detalle. En móvil el detalle
+    // usa TODO el ancho (antes quedaba encajonado a la derecha de la fecha, con una columna vacía
+    // debajo de ella). Desde sm se alinea con el texto del encabezado (pl-20 = fecha + separación).
     <li
-      className={`flex gap-4 rounded-2xl border border-l-4 border-border bg-background p-4 shadow-sm transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${
+      className={`rounded-2xl border border-l-4 border-border bg-background p-4 shadow-sm transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${
         expired ? "border-l-border" : statusAccentClass[appointment.status]
       }`}
     >
-      {/* Hoja de calendario: el día se reconoce antes de leer nada. */}
-      <div
-        aria-hidden
-        className={`flex w-16 shrink-0 flex-col items-center self-start overflow-hidden rounded-xl text-center ring-1 ring-border ${started ? "opacity-70" : ""}`}
-      >
-        <span className="w-full bg-primary py-0.5 text-[11px] font-semibold tracking-wide text-primary-foreground uppercase dark:bg-accent dark:text-accent-foreground">
-          {tileMonth.format(appointment.scheduledAt).replace(".", "")}
-        </span>
-        <span className="pt-1 font-display text-2xl leading-none">{tileDay.format(appointment.scheduledAt)}</span>
-        <span className="pb-1.5 text-[11px] text-muted capitalize">{tileWeekday.format(appointment.scheduledAt).replace(".", "")}</span>
-      </div>
+      <div className="flex items-start gap-4">
+        {/* Hoja de calendario: el día se reconoce antes de leer nada. */}
+        <div
+          aria-hidden
+          className={`flex w-16 shrink-0 flex-col items-center overflow-hidden rounded-xl text-center ring-1 ring-border ${started ? "opacity-70" : ""}`}
+        >
+          <span className="w-full bg-primary py-0.5 text-[11px] font-semibold tracking-wide text-primary-foreground uppercase dark:bg-accent dark:text-accent-foreground">
+            {tileMonth.format(appointment.scheduledAt).replace(".", "")}
+          </span>
+          <span className="pt-1 font-display text-2xl leading-none">{tileDay.format(appointment.scheduledAt)}</span>
+          <span className="pb-1.5 text-[11px] text-muted capitalize">{tileWeekday.format(appointment.scheduledAt).replace(".", "")}</span>
+        </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:justify-between">
           <div className="min-w-0">
             <h3 className="truncate font-semibold">
               <span aria-hidden className="mr-1.5">{speciesEmoji[appointment.pet.species]}</span>
@@ -204,25 +207,27 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
               {formatClinicTime(appointment.scheduledAt)} · {appointment.vet?.name ?? "Veterinario por asignar"}
             </p>
           </div>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${expired ? statusBadgeClass.CANCELLED : statusBadgeClass[appointment.status]}`}>
+          <span className={`${badgeClass} ${expired ? statusBadgeClass.CANCELLED : statusBadgeClass[appointment.status]}`}>
             {expired ? "Vencida" : statusLabels[appointment.status]}
           </span>
         </div>
+      </div>
 
-        <p className="mt-3 text-sm">
+      <div className="mt-4 sm:pl-20">
+        <p className="text-sm leading-relaxed">
           <span className="text-muted">Motivo: </span>
           {appointment.reason}
         </p>
         {symptoms.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Síntomas reportados en la pre-consulta">
+          <ul className={`mt-3 ${chipListClass}`} aria-label="Síntomas reportados en la pre-consulta">
             {symptoms.map((symptom) => (
-              <li key={symptom} className="rounded-full bg-surface px-2.5 py-0.5 text-xs ring-1 ring-border">
+              <li key={symptom} className={`${chipClass} bg-surface`}>
                 {symptom}
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-3 text-xs leading-relaxed text-muted">
           {expired ? "La clínica no confirmó esta cita antes de la hora. Si todavía la necesitas, agenda otra." : statusDescriptions[appointment.status]}
         </p>
 

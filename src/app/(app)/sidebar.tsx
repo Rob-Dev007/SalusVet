@@ -11,7 +11,7 @@
 // de la sesión (qué enlaces, nombre, insignias) lo decide el SERVIDOR y llega como props.
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { type IconName, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -229,15 +229,15 @@ function NavLink({ item, active, collapsed }: { item: SidebarItem; active: boole
 }
 
 function UserCard({ user, collapsed }: { user: SidebarUser; collapsed: boolean }) {
-  const router = useRouter();
   const [leaving, setLeaving] = useState(false);
 
   async function signOut() {
     setLeaving(true);
     // Borra la fila de Session en la BD y la cookie: esa sesión deja de valer AL INSTANTE.
     await authClient.signOut();
-    router.push("/sign-in");
-    router.refresh();
+    // Navegación COMPLETA (no router.push): descarta la caché del router, que tiene páginas de esta
+    // sesión. Si otra persona entra después en el mismo navegador, no ve nada de la anterior.
+    window.location.assign("/sign-in");
   }
 
   return (

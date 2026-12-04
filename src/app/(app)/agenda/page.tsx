@@ -5,7 +5,7 @@ import { type IconName, icons } from "@/components/icons";
 import { QUESTIONNAIRE_VERSION } from "@/domain/questionnaire";
 import { DASHBOARD_VIEWS, type DashboardView, type DayBucket, parseDashboardView, viewFilter } from "@/domain/vet-dashboard";
 import { CLINIC_TIME_ZONE, clinicDayKey, formatClinicDay, formatClinicTime, startOfClinicDay } from "@/lib/clinic-time";
-import { buttonClass } from "@/lib/ui";
+import { badgeClass, buttonClass, chipClass, chipListClass } from "@/lib/ui";
 import { getVetInsights, getVetSummary, listVetAppointments } from "@/server/appointments/appointment.service";
 import { requireRole } from "@/server/auth/session";
 import { statusAccentClass, statusBadgeClass, statusLabels, urgencyBadgeClass, urgencyLabels } from "../appointments/labels";
@@ -123,8 +123,10 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/agenda">[
       </ul>
 
       {/* PRÓXIMA CITA + PROGRESO DEL DÍA */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rise-in lg:col-span-2" style={{ animationDelay: "260ms" }}>
+      {/* 3 columnas recién en xl (1280+): con la barra lateral abierta, en lg (1024) quedan ~770 px
+          de contenido y "Progreso de hoy" no cabía en un tercio (la leyenda se cortaba). */}
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="rise-in xl:col-span-2" style={{ animationDelay: "260ms" }}>
           <NextAppointment next={insights.next} now={now} />
         </div>
         <div className="rise-in" style={{ animationDelay: "320ms" }}>
@@ -226,10 +228,10 @@ function NextAppointment({ next, now }: { next: Insights["next"]; now: Date }) {
             {next.reason}
           </p>
 
-          <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{statusLabels[next.status]}</span>
+          <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+            <span className={`${badgeClass} bg-white/15`}>{statusLabels[next.status]}</span>
             {next.preConsultation && (
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${urgencyBadgeClass[next.preConsultation.urgency]}`}>
+              <span className={`${badgeClass} ${urgencyBadgeClass[next.preConsultation.urgency]}`}>
                 Urgencia: {urgencyLabels[next.preConsultation.urgency]}
               </span>
             )}
@@ -288,7 +290,7 @@ function TodayProgress({ progress }: { progress: Insights["today"] }) {
             <span className="mt-0.5 text-[11px] text-muted">resuelto</span>
           </div>
         </div>
-        <dl className="flex min-w-0 flex-1 flex-col gap-2.5 text-sm">
+        <dl className="flex max-w-xs min-w-0 flex-1 flex-col gap-2.5 text-sm">
           <Legend color="bg-emerald-500" label="Atendidas" value={progress.attended} />
           <Legend color="bg-primary dark:bg-brand" label="Por atender" value={progress.remaining} />
           {/* "Descartadas" = canceladas + no se presentó: ya no se van a atender. */}
@@ -411,99 +413,88 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
   const pre = appointment.preConsultation;
   return (
     // Franja de color a la izquierda según el estado: se reconoce de un vistazo.
+    // DOS PISOS, igual que la tarjeta del dueño: arriba la hora y quién; abajo el detalle, que en
+    // móvil usa TODO el ancho (antes quedaba una columna vacía debajo de la hora). Desde sm se
+    // alinea con el nombre (pl-20 = ancho de la hora + separación).
     <li
-      className={`rounded-xl border border-l-4 border-border bg-background p-4 transition-shadow hover:shadow-md hover:shadow-primary/5 ${statusAccentClass[appointment.status]}`}
+      className={`rounded-xl border border-l-4 border-border bg-background p-4 transition-shadow hover:shadow-md hover:shadow-primary/5 sm:p-5 ${statusAccentClass[appointment.status]}`}
     >
-      <div className="flex gap-4">
-        {/* Hora grande, en su propia columna: en una agenda es lo primero que se busca. */}
-        <div className="flex w-14 shrink-0 flex-col items-start">
-          <p className="font-display text-2xl leading-none tabular-nums">{formatClinicTime(appointment.scheduledAt)}</p>
+      <div className="flex items-start gap-4">
+        {/* Hora grande, a la izquierda: en una agenda es lo primero que se busca. */}
+        <p className="w-16 shrink-0 font-display text-2xl leading-tight tabular-nums">{formatClinicTime(appointment.scheduledAt)}</p>
+
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:justify-between">
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {appointment.pet.name} <span className="font-normal text-muted">· {speciesLabels[appointment.pet.species]}</span>
+            </p>
+            {/* Sin truncate: un nombre largo ("Lenin Fabricio Gómez Jiménez") salta de línea en vez de cortarse. */}
+            <p className="text-sm text-muted">Dueño: {appointment.pet.owner.name}</p>
+          </div>
+          <span className={`${badgeClass} ${statusBadgeClass[appointment.status]}`}>{statusLabels[appointment.status]}</span>
         </div>
+      </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              {/* Avatar con la inicial de la mascota. */}
-              <span
-                aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-display text-base text-accent-foreground"
-              >
-                {appointment.pet.name.charAt(0).toUpperCase()}
+      <div className="mt-4 sm:pl-20">
+        <p className="text-sm leading-relaxed">
+          <span className="text-muted">Motivo: </span>
+          {appointment.reason}
+        </p>
+
+        {pre ? (
+          // <details> nativo: desplegable accesible sin JavaScript. Abierto de entrada si es grave.
+          <details
+            open={pre.urgency === "EMERGENCY" || pre.urgency === "HIGH"}
+            className="group mt-4 rounded-xl bg-surface p-4 text-sm ring-1 ring-border"
+          >
+            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 font-medium [&::-webkit-details-marker]:hidden">
+              <span aria-hidden className="text-muted transition-transform group-open:rotate-90">
+                ›
               </span>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">
-                  {appointment.pet.name} <span className="font-normal text-muted">· {speciesLabels[appointment.pet.species]}</span>
-                </p>
-                <p className="truncate text-sm text-muted">Dueño: {appointment.pet.owner.name}</p>
-              </div>
-            </div>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass[appointment.status]}`}>
-              {statusLabels[appointment.status]}
-            </span>
-          </div>
-
-          <p className="mt-3 text-sm">
-            <span className="text-muted">Motivo: </span>
-            {appointment.reason}
-          </p>
-
-          {pre ? (
-            // <details> nativo: desplegable accesible sin JavaScript. Abierto de entrada si es grave.
-            <details
-              open={pre.urgency === "EMERGENCY" || pre.urgency === "HIGH"}
-              className="group mt-3 rounded-lg bg-surface p-3 text-sm ring-1 ring-border"
-            >
-              <summary className="flex cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-90">
-                  ›
-                </span>
-                Pre-consulta
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${urgencyBadgeClass[pre.urgency]}`}>
-                  {urgencyLabels[pre.urgency]}
-                </span>
-              </summary>
-              <p className="mt-2 font-medium">{pre.chiefComplaint}</p>
-              <p className="mt-1 whitespace-pre-line text-muted">{pre.summary}</p>
-              {pre.symptoms.length > 0 && (
-                <ul className="mt-2 flex flex-wrap gap-1">
-                  {pre.symptoms.map((symptom) => (
-                    <li key={symptom} className="rounded-full bg-background px-2 py-0.5 text-xs ring-1 ring-border">
-                      {symptom}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-2 text-xs text-muted">
-                {/* El origen sale de la columna aiModel (versión del cuestionario o modelo de IA). */}
-                {pre.aiModel === QUESTIONNAIRE_VERSION
-                  ? "Respuestas del dueño al cuestionario. La urgencia la calcula el sistema; no es un diagnóstico."
-                  : "Generado por IA a partir de lo que contó el dueño. No es un diagnóstico."}
-              </p>
-            </details>
-          ) : (
-            <p className="mt-2 text-xs text-muted">Sin pre-consulta.</p>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <StatusButtons
-              appointmentId={appointment.id}
-              transitions={availableTransitionsAt(appointment.status, "VET", appointment.scheduledAt, now)}
-            />
-            {/* Ficha clínica: solo tiene sentido en una cita atendida. Las reglas finas (autor, vet
-                asignado) las vuelve a aplicar la página de la ficha. */}
-            {appointment.status === "ATTENDED" && (
-              <Link
-                href={`/appointments/${appointment.id}/record`}
-                className={buttonClass(appointment.clinicalRecord ? "secondary" : "primary", "sm")}
-              >
-                {appointment.clinicalRecord ? "Ver ficha" : "Llenar ficha"}
-              </Link>
+              Pre-consulta
+              <span className={`${badgeClass} ${urgencyBadgeClass[pre.urgency]}`}>{urgencyLabels[pre.urgency]}</span>
+            </summary>
+            <p className="mt-3 font-medium">{pre.chiefComplaint}</p>
+            <p className="mt-1 leading-relaxed whitespace-pre-line text-muted">{pre.summary}</p>
+            {pre.symptoms.length > 0 && (
+              <ul className={`mt-4 ${chipListClass}`} aria-label="Síntomas">
+                {pre.symptoms.map((symptom) => (
+                  <li key={symptom} className={`${chipClass} bg-background`}>
+                    {symptom}
+                  </li>
+                ))}
+              </ul>
             )}
-            <Link href={`/pets/${appointment.pet.id}`} className="link-underline inline-flex items-center gap-1.5 text-sm text-brand">
-              <icons.history className="size-4" />
-              Historial de {appointment.pet.name}
+            <p className="mt-4 text-xs leading-relaxed text-muted">
+              {/* El origen sale de la columna aiModel (versión del cuestionario o modelo de IA). */}
+              {pre.aiModel === QUESTIONNAIRE_VERSION
+                ? "Respuestas del dueño al cuestionario. La urgencia la calcula el sistema; no es un diagnóstico."
+                : "Generado por IA a partir de lo que contó el dueño. No es un diagnóstico."}
+            </p>
+          </details>
+        ) : (
+          <p className="mt-3 text-xs text-muted">Sin pre-consulta.</p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-4">
+          <StatusButtons
+            appointmentId={appointment.id}
+            transitions={availableTransitionsAt(appointment.status, "VET", appointment.scheduledAt, now)}
+          />
+          {/* Ficha clínica: solo tiene sentido en una cita atendida. Las reglas finas (autor, vet
+              asignado) las vuelve a aplicar la página de la ficha. */}
+          {appointment.status === "ATTENDED" && (
+            <Link
+              href={`/appointments/${appointment.id}/record`}
+              className={buttonClass(appointment.clinicalRecord ? "secondary" : "primary", "sm")}
+            >
+              {appointment.clinicalRecord ? "Ver ficha" : "Llenar ficha"}
             </Link>
-          </div>
+          )}
+          <Link href={`/pets/${appointment.pet.id}`} className="link-underline inline-flex items-center gap-1.5 text-sm text-brand">
+            <icons.history className="size-4" />
+            Historial de {appointment.pet.name}
+          </Link>
         </div>
       </div>
     </li>
@@ -523,8 +514,8 @@ function DashboardSkeleton() {
           <div key={i} className="h-36 rounded-2xl bg-surface" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="h-56 rounded-2xl bg-surface lg:col-span-2" />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="h-56 rounded-2xl bg-surface xl:col-span-2" />
         <div className="h-56 rounded-2xl bg-surface" />
       </div>
       <div className="h-64 rounded-2xl bg-surface" />
