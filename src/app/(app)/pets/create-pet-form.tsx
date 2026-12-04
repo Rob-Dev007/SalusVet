@@ -1,6 +1,7 @@
 "use client"; // Necesita estado (errores, pending) → Client Component
 
 import { useActionState } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { useActionForm } from "@/components/use-action-form";
 import { idleState } from "@/lib/action-state";
@@ -14,7 +15,7 @@ export function CreatePetForm() {
   const [state, formAction, pending] = useActionState(createPetAction, initialState);
   // Remontar tras cada respuesta, ocultar errores al corregir, foco al primer error y toast al
   // guardar: todo en el hook (components/use-action-form.ts).
-  const { formRef, formKey, onChange, values, errorsFor, formError } = useActionForm(state, {
+  const { formRef, formKey, onChange, markEdited, values, errorsFor, formError } = useActionForm(state, {
     successDescription: "Ya aparece en tu lista y puedes agendarle una cita.",
   });
 
@@ -69,7 +70,17 @@ export function CreatePetForm() {
       </Field>
 
       <Field label="Fecha de nacimiento" htmlFor="birthDate" errors={errorsFor("birthDate")}>
-        <input type="date" defaultValue={values?.birthDate} {...control("birthDate")} />
+        {/* Hasta hoy: no se nace en el futuro. Opcional (muchos no saben la fecha exacta). */}
+        <DatePicker
+          id="birthDate"
+          name="birthDate"
+          defaultValue={values?.birthDate}
+          max="today"
+          optional
+          invalid={!!errorsFor("birthDate")}
+          describedBy={errorsFor("birthDate") ? "birthDate-error" : undefined}
+          onValueChange={() => markEdited("birthDate")}
+        />
       </Field>
 
       <Field label="Peso (kg)" htmlFor="weightKg" errors={errorsFor("weightKg")} hint="Puedes usar coma o punto: 12,5">

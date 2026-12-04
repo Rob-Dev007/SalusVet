@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { Field, FieldError, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { useActionForm } from "@/components/use-action-form";
 import { CLINIC_SLOTS } from "@/lib/clinic-time";
@@ -13,7 +14,7 @@ type Option = { id: string; name: string };
 
 export function BookAppointmentForm({ pets, vets }: { pets: Option[]; vets: Option[] }) {
   const [state, formAction, pending] = useActionState(bookAppointmentAction, initialState);
-  const { formRef, formKey, onChange, values, errorsFor, formError } = useActionForm(state, {
+  const { formRef, formKey, onChange, markEdited, values, errorsFor, formError } = useActionForm(state, {
     successDescription: "Te avisaremos cuando el veterinario la confirme. Mientras tanto, puedes completar la pre-consulta.",
   });
 
@@ -80,7 +81,17 @@ export function BookAppointmentForm({ pets, vets }: { pets: Option[]; vets: Opti
           <label htmlFor="date" className="sr-only">
             Fecha
           </label>
-          <input type="date" defaultValue={values?.date} {...control("date", scheduleErrors)} {...scheduleA11y} />
+          {/* Desde hoy: una cita en el pasado no existe (el servidor también lo valida). */}
+          <DatePicker
+            id="date"
+            name="date"
+            defaultValue={values?.date}
+            min="today"
+            placeholder="Fecha"
+            invalid={!!scheduleErrors}
+            describedBy={scheduleErrors ? "scheduledAt-error" : undefined}
+            onValueChange={() => markEdited("date")}
+          />
           <label htmlFor="time" className="sr-only">
             Turno
           </label>

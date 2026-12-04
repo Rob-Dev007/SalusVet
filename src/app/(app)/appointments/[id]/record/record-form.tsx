@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useActionState } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { Field, FormAlert, SubmitButton, fieldA11y, inputClass } from "@/components/form";
 import { useActionForm } from "@/components/use-action-form";
 import { idleState } from "@/lib/action-state";
@@ -39,7 +40,7 @@ export function RecordForm({
   minCheckup: string; // "2026-12-03": el calendario no deja elegir hoy ni días pasados
 }) {
   const [state, formAction, pending] = useActionState(saveClinicalRecordAction, initialState);
-  const { formRef, formKey, onChange, values, errorsFor, formError } = useActionForm(state);
+  const { formRef, formKey, onChange, markEdited, values, errorsFor, formError } = useActionForm(state);
 
   // Si hubo error, se muestra lo que el vet ENVIÓ; si no, lo guardado (o vacío si es nueva).
   const value = (name: keyof RecordFormValues) => values?.[name] ?? initial[name];
@@ -91,7 +92,16 @@ export function RecordForm({
         </Field>
         <div className="sm:max-w-xs">
           <Field label="Próximo control" htmlFor="nextCheckup" errors={errorsFor("nextCheckup")}>
-            <input type="date" min={minCheckup} {...control("nextCheckup")} />
+            <DatePicker
+              id="nextCheckup"
+              name="nextCheckup"
+              defaultValue={value("nextCheckup")}
+              min={minCheckup}
+              optional
+              invalid={!!errorsFor("nextCheckup")}
+              describedBy={errorsFor("nextCheckup") ? "nextCheckup-error" : undefined}
+              onValueChange={() => markEdited("nextCheckup")}
+            />
           </Field>
         </div>
       </Section>
