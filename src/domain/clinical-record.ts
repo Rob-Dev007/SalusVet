@@ -29,4 +29,19 @@ export function recordAccess(
 // Campos que VE EL DUEÑO. El resto (examen, anamnesis, notas internas, signos vitales) es solo para
 // veterinarios. El servicio arma su consulta a partir de esta lista: lo que no está aquí, ni siquiera
 // se lee de la BD para el dueño, así que no puede filtrarse por error al navegador.
-export const OWNER_VISIBLE_FIELDS = ["diagnosis", "treatment", "instructions", "nextCheckup"] as const;
+export const OWNER_VISIBLE_FIELDS = [
+  "presumptiveDiagnosis",
+  "definitiveDiagnosis",
+  "treatment",
+  "instructions",
+  "nextCheckup",
+] as const;
+
+// Una ficha necesita AL MENOS UN diagnóstico: el presuntivo (la hipótesis de la consulta) o el
+// definitivo (el confirmado). Ninguno de los dos es obligatorio por separado: en la primera consulta
+// muchas veces solo hay presuntivo, y una ficha antigua puede tener solo definitivo.
+// Recibe `unknown` porque Zod la llama incluso si otros campos fallaron (ver el esquema).
+export function hasSomeDiagnosis(presumptive: unknown, definitive: unknown) {
+  const hasText = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+  return hasText(presumptive) || hasText(definitive);
+}

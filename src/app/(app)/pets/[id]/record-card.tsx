@@ -43,10 +43,15 @@ export function RecordCard(props: Props) {
           <>
             <Entry label="Anamnesis">{props.record.anamnesis}</Entry>
             <Entry label="Examen físico">{props.record.physicalExam}</Entry>
+            <Entry label="Sistema músculo-esquelético">{props.record.musculoskeletalSystem}</Entry>
+            <Entry label="Sistema nervioso">{props.record.nervousSystem}</Entry>
           </>
         )}
-        <Entry label="Diagnóstico" strong>
-          {record.diagnosis}
+        <Entry label="Diagnóstico presuntivo" strong>
+          {record.presumptiveDiagnosis}
+        </Entry>
+        <Entry label="Diagnóstico definitivo" strong>
+          {record.definitiveDiagnosis}
         </Entry>
         <Entry label="Tratamiento">{record.treatment}</Entry>
         <Entry label="Indicaciones">{record.instructions}</Entry>

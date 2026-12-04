@@ -19,8 +19,11 @@ export type RecordFormValues = Partial<
     | "respiratoryRate"
     | "anamnesis"
     | "physicalExam"
+    | "musculoskeletalSystem"
+    | "nervousSystem"
     | "internalNotes"
-    | "diagnosis"
+    | "presumptiveDiagnosis"
+    | "definitiveDiagnosis"
     | "treatment"
     | "instructions"
     | "nextCheckup",
@@ -78,12 +81,34 @@ export function RecordForm({
         <Field label="Examen físico" htmlFor="physicalExam" errors={errorsFor("physicalExam")}>
           <textarea rows={3} placeholder="Ej. Mucosas rosadas, abdomen sensible a la palpación…" {...control("physicalExam")} />
         </Field>
+        {/* Lado a lado desde sm: son dos sistemas del mismo examen y suelen escribirse cortos. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Sistema músculo-esquelético" htmlFor="musculoskeletalSystem" errors={errorsFor("musculoskeletalSystem")}>
+            <textarea rows={3} placeholder="Ej. Claudicación grado II en miembro posterior izquierdo…" {...control("musculoskeletalSystem")} />
+          </Field>
+          <Field label="Sistema nervioso" htmlFor="nervousSystem" errors={errorsFor("nervousSystem")}>
+            <textarea rows={3} placeholder="Ej. Alerta, reflejos conservados, sin ataxia…" {...control("nervousSystem")} />
+          </Field>
+        </div>
       </Section>
 
       <Section title="Diagnóstico y tratamiento" audience="owner">
-        <Field label="Diagnóstico *" htmlFor="diagnosis" errors={errorsFor("diagnosis")}>
-          <textarea rows={2} placeholder="Ej. Gastroenteritis leve" {...control("diagnosis")} />
-        </Field>
+        {/* Sub-bloque "Diagnóstico": presuntivo y definitivo juntos, con UNA regla para los dos
+            (al menos uno). Por eso el asterisco va en el título del grupo y no en cada campo. */}
+        <div className="flex flex-col gap-4 rounded-lg bg-surface p-4 ring-1 ring-border">
+          <div>
+            <h3 className="text-sm font-semibold">Diagnóstico *</h3>
+            <p className="text-xs text-muted">Llena al menos uno. El definitivo puede agregarse después, al editar la ficha.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Presuntivo" htmlFor="presumptiveDiagnosis" errors={errorsFor("presumptiveDiagnosis")}>
+              <textarea rows={2} placeholder="Ej. Probable gastroenteritis" {...control("presumptiveDiagnosis")} />
+            </Field>
+            <Field label="Definitivo" htmlFor="definitiveDiagnosis" errors={errorsFor("definitiveDiagnosis")}>
+              <textarea rows={2} placeholder="Ej. Gastroenteritis por cambio de dieta" {...control("definitiveDiagnosis")} />
+            </Field>
+          </div>
+        </div>
         <Field label="Tratamiento" htmlFor="treatment" errors={errorsFor("treatment")} hint="Medicamentos, dosis y duración.">
           <textarea rows={3} placeholder="Ej. Metoclopramida 0,5 mg/kg cada 8 h por 3 días" {...control("treatment")} />
         </Field>
