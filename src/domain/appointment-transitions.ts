@@ -4,6 +4,7 @@
 // qué botones mostrar. Una sola fuente de verdad: imposible que la UI ofrezca un botón que
 // el servidor luego rechaza (o al revés).
 import type { AppointmentStatus } from "@/generated/prisma/enums";
+import { clinicDayKey } from "@/lib/clinic-time";
 
 // Quién actúa sobre la cita. No es el rol global: es la RELACIÓN con ESTA cita.
 // "OWNER" = dueño de la mascota de esta cita · "VET" = veterinario asignado a esta cita.
@@ -50,6 +51,10 @@ export function availableTransitions(from: AppointmentStatus, actor: Appointment
 //   · Cancelar (dueño):   solo antes de la hora. Después ya no es "cancelar", es no presentarse.
 //                         La clínica SÍ puede cancelar después: así limpia solicitudes viejas.
 //   · No se presentó:     solo DESPUÉS de la hora (antes, el dueño todavía puede llegar).
+//   · Atendida:           desde el DÍA de la cita (en hora de la clínica), no desde la hora exacta:
+//                         si el paciente llega temprano, el vet debe poder marcarla. Antes no había
+//                         regla y una cita del 7 de diciembre se marcó atendida el día 4: con fecha
+//                         futura, quedaba fuera de "Atendidas", "Historial" y "Próximas" a la vez.
 // Devuelve el motivo del bloqueo (para mostrarlo) o null si el tiempo lo permite.
 export function timeBlockReason(
   to: AppointmentStatus,
@@ -61,6 +66,9 @@ export function timeBlockReason(
   if (to === "CONFIRMED" && started) return "Esta cita ya pasó: no se puede confirmar.";
   if (to === "CANCELLED" && actor === "OWNER" && started) return "La cita ya pasó: no se puede cancelar.";
   if (to === "NO_SHOW" && !started) return "Todavía no es la hora de la cita.";
+  // Comparamos el DÍA de la clínica ("2026-12-07" > "2026-12-04"), no la hora: el texto AAAA-MM-DD
+  // se ordena igual que las fechas. En hora de Loja, para que las 22:00 del día 3 sigan siendo el 3.
+  if (to === "ATTENDED" && clinicDayKey(scheduledAt) > clinicDayKey(now)) return "Todavía no es el día de la cita.";
   return null;
 }
 
