@@ -80,14 +80,28 @@ describe("reglas de tiempo", () => {
     expect(canTransitionAt("CONFIRMED", "NO_SHOW", "VET", PAST, NOW)).toBe(true);
   });
 
-  it("atendida no tiene regla de tiempo (el paciente puede llegar antes)", () => {
-    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", FUTURE, NOW)).toBe(true);
+  it("atendida: NO antes del día de la cita (el bug: una cita del día 7 marcada atendida el 4)", () => {
+    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", FUTURE, NOW)).toBe(false); // Mañana
+    expect(timeBlockReason("ATTENDED", "VET", FUTURE, NOW)).toMatch(/día de la cita/);
+  });
+
+  it("atendida: el mismo día sí, aunque falten horas (el paciente llegó temprano)", () => {
+    const LATER_TODAY = new Date("2026-12-03T20:00:00Z"); //  15:00 en Loja, NOW son las 10:00
+    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", LATER_TODAY, NOW)).toBe(true);
+    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", PAST, NOW)).toBe(true);
+  });
+
+  it("atendida: el día se cuenta en hora de la clínica, no en UTC", () => {
+    // 03:00 UTC del día 4 son las 22:00 del día 3 en Loja: sigue siendo HOY para la clínica.
+    const TONIGHT = new Date("2026-12-04T03:00:00Z");
+    expect(canTransitionAt("CONFIRMED", "ATTENDED", "VET", TONIGHT, NOW)).toBe(true);
   });
 
   it("los botones respetan el tiempo: pendiente del pasado → solo cancelar (vet), nada (dueño)", () => {
     expect(availableTransitionsAt("PENDING", "VET", PAST, NOW)).toEqual(["CANCELLED"]);
     expect(availableTransitionsAt("PENDING", "OWNER", PAST, NOW)).toEqual([]);
-    expect(availableTransitionsAt("CONFIRMED", "VET", FUTURE, NOW)).toEqual(["ATTENDED", "CANCELLED"]);
+    // Confirmada de mañana: ni atendida ni "no se presentó" todavía; solo cancelar.
+    expect(availableTransitionsAt("CONFIRMED", "VET", FUTURE, NOW)).toEqual(["CANCELLED"]);
   });
 
   it("el tiempo nunca habilita lo que la tabla prohíbe", () => {
