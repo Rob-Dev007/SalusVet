@@ -36,9 +36,20 @@ async function AccountContent() {
         </div>
       </Card>
 
-      <Card title="Contraseña" description="Por seguridad te pedimos la actual. Al cambiarla se cierra la sesión en tus otros dispositivos.">
-        <PasswordForm />
-      </Card>
+      {account.hasPassword ? (
+        <Card
+          title="Contraseña"
+          description="Por seguridad te pedimos la actual. Al cambiarla se cierra la sesión en tus otros dispositivos."
+        >
+          <PasswordForm />
+        </Card>
+      ) : (
+        // Entró con Google: no hay contraseña que cambiar (Better Auth respondería un error). Su
+        // acceso lo protege Google; se lo decimos en vez de mostrar un formulario que fallaría.
+        <Card title="Contraseña" description="Entras con tu cuenta de Google, así que no tienes una contraseña de SalusVet.">
+          <p className="text-sm text-muted">Para cambiar cómo inicias sesión, gestiona la seguridad desde tu cuenta de Google.</p>
+        </Card>
+      )}
     </div>
   );
 }

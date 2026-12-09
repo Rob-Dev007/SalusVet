@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Role } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { homePathFor } from "@/lib/routes";
 
 export type CurrentUser = { id: string; name: string; role: Role };
@@ -51,5 +52,8 @@ export async function requireAccount() {
   if (!session) redirect("/sign-in");
 
   const { id, name, email, role } = session.user;
-  return { id, name, email, role };
+  // ¿Tiene contraseña? Quien se registró con Google no tiene: Better Auth guarda la contraseña como
+  // una "cuenta" con providerId "credential", y Google como otra con providerId "google".
+  const hasPassword = (await prisma.account.count({ where: { userId: id, providerId: "credential" } })) > 0;
+  return { id, name, email, role, hasPassword };
 }

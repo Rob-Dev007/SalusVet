@@ -1,6 +1,6 @@
 // TESTS DE LAS REGLAS DE EMAIL Y CONTRASEÑA que usan los formularios de acceso.
 import { describe, expect, it } from "vitest";
-import { emailError, MAX_NAME, MIN_PASSWORD, nameError, newPasswordErrors } from "./credentials";
+import { emailError, externalName, MAX_NAME, MIN_PASSWORD, nameError, newPasswordErrors } from "./credentials";
 
 describe("emailError", () => {
   it.each(["ana@correo.com", "  ana@correo.ec  "])("acepta «%s»", (email) => {
@@ -46,5 +46,26 @@ describe("nameError", () => {
     ["a".repeat(MAX_NAME + 1), `Máximo ${MAX_NAME} caracteres`],
   ])("rechaza «%s»", (name, message) => {
     expect(nameError(name)).toBe(message);
+  });
+});
+
+describe("externalName (nombre que llega de Google)", () => {
+  it("un nombre normal pasa igual, sin espacios sobrantes", () => {
+    expect(externalName("  Ana   Torres ", "ana@gmail.com")).toBe("Ana Torres");
+  });
+
+  it("vacío o de una letra → la parte del email antes de la @", () => {
+    expect(externalName("", "ana.torres@gmail.com")).toBe("ana.torres");
+    expect(externalName(undefined, "ana.torres@gmail.com")).toBe("ana.torres");
+    expect(externalName("A", "ana.torres@gmail.com")).toBe("ana.torres");
+  });
+
+  it("demasiado largo → se recorta al máximo (no se rechaza: no hay dónde corregirlo)", () => {
+    expect(externalName("a".repeat(MAX_NAME + 20), "x@gmail.com")).toHaveLength(MAX_NAME);
+  });
+
+  it("sin nada útil → «Usuario»", () => {
+    expect(externalName("", undefined)).toBe("Usuario");
+    expect(externalName(" ", "a@gmail.com")).toBe("Usuario");
   });
 });

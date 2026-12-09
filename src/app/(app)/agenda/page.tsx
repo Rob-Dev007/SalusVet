@@ -184,7 +184,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/agenda">[
   );
 }
 
-// "Dra. Laura Méndez" → "Dra. Laura" · "Lennin Fabricio Gómez" → "Lennin". El título va pegado al
+// "Dra. Laura Méndez" → "Dra. Laura" · "Lenin Fabricio Gómez" → "Lenin". El título va pegado al
 // nombre, no lo reemplaza (tomar solo la primera palabra daba "Hola, Dra.").
 function greetingName(fullName: string) {
   const [first, second] = fullName.trim().split(/\s+/);
