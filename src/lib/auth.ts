@@ -4,14 +4,16 @@ import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
-import { nameError } from "@/domain/credentials";
+import { externalName, nameError } from "@/domain/credentials";
 import { authBaseURL } from "@/lib/auth-url";
+import { googleCredentials } from "@/lib/google-auth";
 import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail } from "@/lib/email-templates";
 import { prisma } from "@/lib/prisma";
 import { consumeAuthRateLimit } from "@/lib/rate-limit-store";
 
 const RESET_TOKEN_MINUTES = 30;
+const google = googleCredentials(); // null si faltan las variables: Google queda apagado
 
 // Configuración CENTRAL de autenticación (lado servidor).
 export const auth = betterAuth({
@@ -50,6 +52,20 @@ export const auth = betterAuth({
     },
   },
 
+  // ---- CONTINUAR CON GOOGLE ----
+  // Google confirma quién es la persona y nos da su email (ya verificado) y su nombre. Si es la
+  // primera vez, Better Auth crea el usuario (rol OWNER, el valor por defecto: el rol nunca llega del
+  // proveedor). La URL de retorno que hay que registrar en Google es <dominio>/api/auth/callback/google.
+  //
+  // ¿Y si ya existe una cuenta con contraseña y ese mismo email? Better Auth solo las une si el email
+  // de esa cuenta está VERIFICADO. Las nuestras no lo están (no verificamos el correo al registrarse),
+  // así que NO se unen y el login con Google se rechaza ("account_not_linked"). Es a propósito: si no,
+  // alguien podría registrarse con el email de otra persona y quedarse con su cuenta cuando esta
+  // entrara con Google. A esa persona le pedimos entrar con su contraseña (ver google-button.tsx).
+  socialProviders: google
+    ? { google: { ...google, prompt: "select_account" } } // Deja elegir cuenta si hay varias abiertas
+    : {},
+
   session: {
     expiresIn: 60 * 60 * 24 * 7, // La sesión dura 7 días...
     updateAge: 60 * 60 * 24, //     ...y se renueva sola una vez al día si el usuario sigue activo
@@ -75,10 +91,24 @@ export const auth = betterAuth({
   // BD, vengan de donde vengan los datos: es la regla que PROTEGE (la del navegador es comodidad).
   databaseHooks: {
     user: {
-      create: { before: async (user) => ({ data: { ...user, name: checkedName(user.name) } }) },
+      // Desde un FORMULARIO nuestro (registro, "Mi cuenta") un nombre inválido se RECHAZA: la persona
+      // lo corrige ahí mismo. Desde Google no hay formulario: se ARREGLA (externalName) para no
+      // dejarla fuera. context.path dice qué endpoint está creando o actualizando el usuario.
+      create: {
+        before: async (user, context) => ({
+          data: {
+            ...user,
+            name: context?.path === "/sign-up/email" ? checkedName(user.name) : externalName(user.name, user.email),
+          },
+        }),
+      },
       update: {
         // En un update solo llegan los campos que cambian: si no cambia el nombre, no hay nada que revisar.
-        before: async (user) => (typeof user.name === "string" ? { data: { ...user, name: checkedName(user.name) } } : undefined),
+        before: async (user, context) => {
+          if (typeof user.name !== "string") return;
+          const name = context?.path === "/update-user" ? checkedName(user.name) : externalName(user.name, user.email);
+          return { data: { ...user, name } };
+        },
       },
     },
   },

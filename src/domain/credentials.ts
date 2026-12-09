@@ -35,9 +35,22 @@ export function emailError(email: string) {
 export function newPasswordErrors(password: string, confirmPassword: string) {
   const errors: { password?: string; confirmPassword?: string } = {};
   if (!password) errors.password = "Escribe una contraseña";
-  else if (password.length < MIN_PASSWORD) errors.password = `Faltan ${MIN_PASSWORD - password.length} caracteres (mínimo ${MIN_PASSWORD})`;
+  else if (password.length < MIN_PASSWORD)
+    errors.password = `Faltan ${MIN_PASSWORD - password.length} caracteres (mínimo ${MIN_PASSWORD})`;
 
   if (!confirmPassword) errors.confirmPassword = "Repite la contraseña";
   else if (confirmPassword !== password) errors.confirmPassword = "Las contraseñas no coinciden";
   return errors;
+}
+
+// NOMBRE QUE LLEGA DE GOOGLE (u otro proveedor). Aquí no hay formulario donde corregirlo: si
+// rechazáramos un nombre vacío o larguísimo, la persona no podría entrar. Así que lo ARREGLAMOS:
+// sin espacios sobrantes, recortado al máximo y, si viene vacío, la parte del email antes de la @.
+// Luego puede cambiarlo en "Mi cuenta".
+export function externalName(name: string | undefined, email: string | undefined) {
+  const trimmed = (name ?? "").trim().replace(/\s+/g, " ");
+  const fallback = (email ?? "").split("@")[0].trim();
+  const chosen = nameError(trimmed) === undefined || trimmed.length > MAX_NAME ? trimmed : fallback;
+  const result = chosen.slice(0, MAX_NAME).trim();
+  return result.length >= MIN_NAME ? result : "Usuario";
 }
