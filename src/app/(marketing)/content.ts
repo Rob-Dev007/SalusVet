@@ -112,12 +112,12 @@ export const about = {
   story:
     "SalusVet nació en Loja con una idea simple: que cada visita al veterinario sea clara y tranquila, para la mascota y para su familia. Combinamos medicina basada en evidencia con herramientas digitales que te ahorran tiempo.",
   vet: {
-    name: "Lennin Fabricio Gómez Jiménez",
+    name: "Lenin Fabricio Gómez Jiménez",
     title: "Médico veterinario",
-    // Foto: ponla en public/team/ (ej. public/team/lennin-gomez.jpg) y escribe aquí su ruta
-    // "/team/lennin-gomez.jpg". Mientras sea null, se muestra un marco con sus iniciales.
+    // Foto: ponla en public/team/ (ej. public/team/lenin-gomez.jpg) y escribe aquí su ruta
+    // "/team/lenin-gomez.jpg". Mientras sea null, se muestra un marco con sus iniciales.
     // Formato recomendado: vertical (4:5), al menos 800 × 1000 px.
-    photo: "/team/lennin-gomez.jpg" as string | null,
+    photo: "/team/lenin-gomez.jpg" as string | null,
   },
   values: [
     { title: "Claridad", text: "Te explicamos el diagnóstico y las opciones, sin tecnicismos." },
