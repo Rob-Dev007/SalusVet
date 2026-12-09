@@ -304,7 +304,7 @@ function VetPortrait({ name, title, photo }: { name: string; title: string; phot
   );
 }
 
-// "Lennin Fabricio Gómez Jiménez" → "LG". En los nombres hispanos de 4 palabras (2 nombres +
+// "Lenin Fabricio Gómez Jiménez" → "LG". En los nombres hispanos de 4 palabras (2 nombres +
 // 2 apellidos) las iniciales que identifican son el PRIMER nombre y el PRIMER apellido (la 3.ª palabra).
 function portraitInitials(fullName: string) {
   const words = fullName.trim().split(/\s+/);
